@@ -2,6 +2,10 @@
 
 All notable changes to Nik's DnD5e Effects Helper are documented in this file.
 
+## [14.4.1] - 2026-11-30
+### Changed
+- **Foundry 14.371**: Verified with Foundry 14.371. Nothing else changes.
+
 ## [14.4.0] - 2026-11-30
 ### Added
 - **French translation**: The module is now available in French, reviewed by Kameleau. Thank you!
