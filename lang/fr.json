@@ -1,0 +1,525 @@
+{
+  "NRB": {
+    "Settings": {
+      "ConditionBuilder": {
+        "Name": "Éditeur visuel de conditions",
+        "Hint": "Modifiez les conditions des effets actifs et de leurs modifications avec des menus au lieu du JSON. Vous pouvez toujours passer à l'éditeur JSON depuis l'éditeur visuel."
+      }
+    },
+    "Builder": {
+      "Title": "Conditions",
+      "IntroRoll": "Cette modification ne s'applique qu'aux {roll} qui remplissent ces conditions. Sans condition, elle s'applique toujours.",
+      "IntroEffect": "L'effet entier est suspendu tant que ces conditions ne sont pas remplies. Elles sont vérifiées sur l'acteur, pas sur un jet.",
+      "IntroGeneric": "La modification ne s'applique que lorsque ces conditions sont remplies. Sans condition, elle s'applique toujours.",
+      "ShowAll": "Afficher les champs des autres jets",
+      "Preview": "JSON",
+      "RawJson": "Modifier le JSON",
+      "AddRule": "Ajouter une condition",
+      "AddGroup": "Ajouter un groupe",
+      "Remove": "Supprimer",
+      "EmptyRoot": "Aucune condition : s'applique toujours.",
+      "EmptyGroup": "Groupe vide.",
+      "Yes": "Oui",
+      "No": "Non",
+      "JsonPlaceholder": "Valeur, par ex. str, 5 ou true",
+      "JsonListPlaceholder": "Liste, par ex. [\"str\", \"dex\"]",
+      "Unreadable": "Ces conditions ne sont pas du JSON valide, elles s'ouvrent donc dans l'éditeur JSON."
+    },
+    "GroupOp": {
+      "AND": "Toutes ces conditions",
+      "OR": "Au moins une de ces conditions",
+      "NOR": "Aucune de ces conditions",
+      "NAND": "Pas toutes ces conditions",
+      "XOR": "Un nombre impair de ces conditions"
+    },
+    "Op": {
+      "exact": "est",
+      "in": "est l'un de",
+      "gt": "est supérieur à",
+      "gte": "est au moins",
+      "lt": "est inférieur à",
+      "lte": "est au plus",
+      "has": "inclut",
+      "hasany": "inclut l'un de",
+      "hasall": "inclut tous",
+      "icontains": "contient",
+      "istartswith": "commence par",
+      "empty": "est vide",
+      "statusLevel": "est actif, niveau au moins"
+    },
+    "Group": {
+      "Roll": "Jet",
+      "Attack": "Attaque",
+      "Damage": "Dégâts",
+      "Item": "Objet et activité",
+      "Actor": "Acteur",
+      "Advanced": "Avancé"
+    },
+    "Field": {
+      "rollType": "Type de jet",
+      "ability": "Caractéristique",
+      "skill": "Compétence",
+      "tool": "Outil",
+      "proficient": "Maîtrise",
+      "attackClassification": "Classification de l'attaque",
+      "attackType": "Type d'attaque",
+      "attackMode": "Mode d'attaque",
+      "damageType": "Type de dégâts",
+      "critical": "Coup critique",
+      "physicalProperties": "Propriétés des dégâts physiques",
+      "itemName": "Nom de l'objet",
+      "itemIdentifier": "Identifiant de l'objet",
+      "itemProperties": "Propriétés de l'objet",
+      "activityType": "Type d'activité",
+      "status": "État",
+      "level": "Niveau du personnage",
+      "cr": "Facteur de puissance",
+      "hpPct": "Points de vie (%)",
+      "custom": "Chemin de données personnalisé"
+    },
+    "RollType": {
+      "ability": "Test de caractéristique ou jet de sauvegarde",
+      "skill": "Test de compétence",
+      "tool": "Test d'outil",
+      "attack": "Jet d'attaque",
+      "initiative": "Initiative",
+      "concentration": "Jet de sauvegarde de concentration",
+      "death": "Jet de sauvegarde contre la mort"
+    },
+    "Advantage": {
+      "Advantage": {
+        "Label": "Avantage",
+        "Hint": "Ajoute une source d'avantage. L'avantage et le désavantage de sources différentes s'annulent."
+      },
+      "Disadvantage": {
+        "Label": "Désavantage",
+        "Hint": "Ajoute une source de désavantage. L'avantage et le désavantage de sources différentes s'annulent."
+      },
+      "ForceAdvantage": {
+        "Label": "Toujours l'avantage",
+        "Hint": "Le jet a l'avantage, quoi qu'en disent les autres sources."
+      },
+      "ForceDisadvantage": {
+        "Label": "Toujours le désavantage",
+        "Hint": "Le jet a le désavantage, quoi qu'en disent les autres sources."
+      },
+      "NoDisadvantage": {
+        "Label": "Ne peut pas avoir le désavantage",
+        "Hint": "Le désavantage d'autres sources est ignoré. L'avantage fonctionne toujours."
+      },
+      "NoAdvantage": {
+        "Label": "Ne peut pas avoir l'avantage",
+        "Hint": "L'avantage d'autres sources est ignoré. Le désavantage fonctionne toujours."
+      }
+    },
+    "Damage": {
+      "All": "Tous les types de dégâts"
+    },
+    "Attributes": {
+      "Pick": "Choisir un attribut",
+      "Title": "Attributs",
+      "Search": "Rechercher des attributs",
+      "Intro": "Choisissez un attribut à gauche pour voir ce qu'il fait, le type de modification à utiliser et la valeur attendue.",
+      "Key": "Clé",
+      "Type": "Type de modification",
+      "Value": "Valeur",
+      "Choices": "Valeurs possibles",
+      "Use": "Utiliser cet attribut",
+      "Example": "Exemple :",
+      "Types": "Type de modification : {types}",
+      "TypeWarning": "{type} ne convient généralement pas à cet attribut. Utilisez {recommended}.",
+      "Recommended": "{type} (recommandé)"
+    },
+    "Mode": {
+      "Advantage": "Avantage",
+      "Disadvantage": "Désavantage",
+      "Normal": "Normal"
+    },
+    "Encumbrance": {
+      "encumbered": "Encombré",
+      "heavilyEncumbered": "Lourdement encombré",
+      "maximum": "Capacité maximale",
+      "overall": "Tous les seuils"
+    },
+    "Terrain": {
+      "all": "Tout terrain difficile",
+      "magical": "Terrain difficile magique",
+      "nonmagical": "Terrain difficile non magique"
+    },
+    "Param": {
+      "ability": "Caractéristique",
+      "skill": "Compétence",
+      "tool": "Outil",
+      "attackType": "Type d'attaque",
+      "damageType": "Type de dégâts",
+      "movement": "Type de déplacement",
+      "sense": "Sens",
+      "threshold": "Seuil",
+      "classId": "Classe ou aptitude",
+      "classIdHint": "par ex. barbarian",
+      "scaleId": "Valeur d'échelle",
+      "scaleIdHint": "par ex. rages"
+    },
+    "Value": {
+      "number": "Un nombre.",
+      "formula": "Une formule. Les données de jet comme @prof ou @abilities.dex.mod et les dés fonctionnent.",
+      "mode": "1 pour l'avantage, -1 pour le désavantage, 0 pour un jet normal.",
+      "set": "Une entrée par modification. Avec Ajouter, elle est ajoutée ; avec Soustraire, ou Ajouter précédé d'un moins (-fire), elle est retirée.",
+      "choice": "L'une des valeurs listées.",
+      "text": "Texte.",
+      "json": "Objet JSON.",
+      "boolean": "true ou false.",
+      "color": "Un code couleur comme #ff8800.",
+      "acFormula": "Une formule, ou un objet JSON avec formula, label, armored et shielded."
+    },
+    "AttrGroup": {
+      "Abilities": "Caractéristiques et sauvegardes",
+      "Skills": "Compétences",
+      "Tools": "Outils",
+      "Attacks": "Attaques et dégâts",
+      "Defenses": "Défenses",
+      "HitPoints": "Points de vie",
+      "Movement": "Déplacement et sens",
+      "Traits": "Traits et maîtrises",
+      "Attributes": "Autres attributs",
+      "Flags": "Traits spéciaux",
+      "Scale": "Valeurs d'échelle de classe",
+      "Sheet": "Fiche et objets",
+      "Token": "Lumière du token"
+    },
+    "Attr": {
+      "abilityScore": {
+        "Label": "Valeur de caractéristique",
+        "Tip": "Améliorer ou Remplacer définit la valeur. Ajouter l'augmente, et « 2 <= 20 » ajoute 2 sans dépasser 20."
+      },
+      "abilityMax": {
+        "Label": "Maximum de la valeur de caractéristique",
+        "Tip": "Augmente la valeur la plus haute que la caractéristique peut atteindre, par ex. 22 pour une faveur épique."
+      },
+      "abilityCheckBonus": {
+        "Label": "Bonus aux tests de caractéristique"
+      },
+      "abilityCheckMode": {
+        "Label": "Avantage aux tests de caractéristique",
+        "Tip": "Ajouter donne une source d'avantage (1) ou de désavantage (-1). Remplacer l'impose. Améliorer avec 0 empêche le désavantage, Réduire avec 0 empêche l'avantage."
+      },
+      "abilitySaveBonus": {
+        "Label": "Bonus aux jets de sauvegarde"
+      },
+      "abilitySaveMode": {
+        "Label": "Avantage aux jets de sauvegarde",
+        "Tip": "Ajouter donne une source d'avantage (1) ou de désavantage (-1). Remplacer l'impose. Améliorer avec 0 empêche le désavantage, Réduire avec 0 empêche l'avantage."
+      },
+      "abilitySaveProficiency": {
+        "Label": "Maîtrise du jet de sauvegarde"
+      },
+      "abilityAttackBonus": {
+        "Label": "Bonus d'attaque avec cette caractéristique"
+      },
+      "abilityAttackMode": {
+        "Label": "Avantage à l'attaque avec cette caractéristique",
+        "Tip": "S'applique aux jets d'attaque qui utilisent cette caractéristique. 1 pour l'avantage, -1 pour le désavantage."
+      },
+      "allChecksBonus": {
+        "Label": "Tous les tests de caractéristique : bonus"
+      },
+      "allChecksMode": {
+        "Label": "Tous les tests de caractéristique : avantage",
+        "Tip": "Couvre tous les tests de caractéristique, de compétence et d'outil. 1 pour l'avantage, -1 pour le désavantage."
+      },
+      "allChecksProficiency": {
+        "Label": "Tous les tests de caractéristique : maîtrise minimale",
+        "Tip": "0.5 ajoute la moitié du bonus de maîtrise aux tests sans maîtrise, comme Touche-à-tout."
+      },
+      "allSavesBonus": {
+        "Label": "Tous les jets de sauvegarde : bonus"
+      },
+      "allSavesMode": {
+        "Label": "Tous les jets de sauvegarde : avantage",
+        "Tip": "1 pour l'avantage, -1 pour le désavantage à tous les jets de sauvegarde."
+      },
+      "allSavesProficiency": {
+        "Label": "Tous les jets de sauvegarde : maîtrise"
+      },
+      "skillBonus": {
+        "Label": "Bonus aux tests de compétence"
+      },
+      "skillMode": {
+        "Label": "Avantage aux tests de compétence",
+        "Tip": "1 pour l'avantage, -1 pour le désavantage. Améliorer avec 0 empêche le désavantage."
+      },
+      "skillProficiency": {
+        "Label": "Maîtrise de la compétence",
+        "Tip": "Améliorer ne fait qu'augmenter le niveau : une meilleure maîtrise venant d'ailleurs est conservée. 2 correspond à l'expertise."
+      },
+      "skillPassive": {
+        "Label": "Bonus de compétence passive"
+      },
+      "skillMinimum": {
+        "Label": "Résultat minimum aux tests de compétence",
+        "Tip": "Améliorer à 10 pour que le d20 compte au moins pour 10, comme Savoir-faire."
+      },
+      "allSkillsBonus": {
+        "Label": "Tous les tests de compétence : bonus"
+      },
+      "allSkillsMode": {
+        "Label": "Tous les tests de compétence : avantage",
+        "Tip": "1 pour l'avantage, -1 pour le désavantage à tous les tests de compétence."
+      },
+      "allSkillsProficiency": {
+        "Label": "Tous les tests de compétence : maîtrise minimale",
+        "Tip": "0.5 ajoute la moitié du bonus de maîtrise aux compétences sans maîtrise."
+      },
+      "toolBonus": {
+        "Label": "Bonus aux tests d'outil"
+      },
+      "toolProficiency": {
+        "Label": "Maîtrise de l'outil",
+        "Tip": "Améliorer ne fait qu'augmenter le niveau. Fonctionne même si le personnage ne liste pas encore l'outil. 2 correspond à l'expertise."
+      },
+      "allToolsBonus": {
+        "Label": "Tous les tests d'outil : bonus"
+      },
+      "allToolsProficiency": {
+        "Label": "Tous les tests d'outil : maîtrise minimale",
+        "Tip": "0.5 ajoute la moitié du bonus de maîtrise aux outils sans maîtrise."
+      },
+      "attackBonus": {
+        "Label": "Bonus au jet d'attaque par type d'attaque"
+      },
+      "attackMode": {
+        "Label": "Avantage à l'attaque par type d'attaque",
+        "Tip": "1 pour l'avantage, -1 pour le désavantage sur ce type d'attaque."
+      },
+      "allAttacksBonus": {
+        "Label": "Tous les jets d'attaque : bonus"
+      },
+      "allAttacksMode": {
+        "Label": "Tous les jets d'attaque : avantage",
+        "Tip": "1 pour l'avantage, -1 pour le désavantage à tous les jets d'attaque."
+      },
+      "damageBonus": {
+        "Label": "Bonus aux dégâts par type d'attaque",
+        "Tip": "Indiquez le type de dégâts entre crochets après les dés, par ex. 1d6[fire] ou @abilities.cha.mod[radiant]."
+      },
+      "spellDC": {
+        "Label": "Bonus au DD de sauvegarde des sorts"
+      },
+      "acBonus": {
+        "Label": "Bonus à la classe d'armure"
+      },
+      "acFormula": {
+        "Label": "Formule de classe d'armure",
+        "Tip": "Ajoute une façon de calculer la CA ; la plus élevée qui est valide est utilisée. En JSON, vous pouvez la restreindre, par ex. {\"formula\": \"10 + @abilities.dex.mod + @abilities.con.mod\", \"armored\": false, \"label\": \"Unarmored Defense\"}."
+      },
+      "damageResistance": {
+        "Label": "Résistance aux dégâts",
+        "Tip": "Utilisez ALL pour tous les types de dégâts."
+      },
+      "damageImmunity": {
+        "Label": "Immunité aux dégâts",
+        "Tip": "Utilisez ALL pour tous les types de dégâts."
+      },
+      "damageVulnerability": {
+        "Label": "Vulnérabilité aux dégâts",
+        "Tip": "Utilisez ALL pour tous les types de dégâts."
+      },
+      "damageModification": {
+        "Label": "Modification des dégâts subis",
+        "Tip": "S'ajoute aux dégâts de ce type subis par la créature. Les nombres négatifs les réduisent, par ex. -3 comme Maître des armures lourdes."
+      },
+      "conditionImmunity": {
+        "Label": "Immunité à un état",
+        "Tip": "La créature ne peut pas subir cet état."
+      },
+      "hpTempMax": {
+        "Label": "Points de vie maximum temporaires",
+        "Tip": "Augmente ou réduit le maximum sans soigner. Ne modifiez jamais les points de vie actuels ou temporaires avec un effet."
+      },
+      "hpBonusOverall": {
+        "Label": "Bonus au maximum de points de vie"
+      },
+      "hpBonusLevel": {
+        "Label": "Bonus de points de vie par niveau",
+        "Tip": "Multiplié par le niveau du personnage, par ex. 2 pour le don Robuste."
+      },
+      "hpThreshold": {
+        "Label": "Seuil de dégâts",
+        "Tip": "Les dégâts inférieurs à cette valeur sont ignorés."
+      },
+      "hpMax": {
+        "Label": "Maximum de points de vie",
+        "Tip": "Uniquement pour les PNJ. Pour les personnages, utilisez plutôt les bonus."
+      },
+      "speed": {
+        "Label": "Vitesse",
+        "Tip": "Améliorer ne fait que l'augmenter : une vitesse plus élevée venant d'ailleurs l'emporte. Une vitesse ne peut faire référence qu'à des vitesses calculées avant elle, par ex. une vitesse de vol peut utiliser la vitesse de marche."
+      },
+      "speedBonus": {
+        "Label": "Bonus à toutes les vitesses",
+        "Tip": "S'ajoute à toutes les vitesses de la créature."
+      },
+      "speedMultiplier": {
+        "Label": "Multiplicateur de vitesse",
+        "Tip": "Multiplie toutes les vitesses, par ex. 2 les double, 0.5 les réduit de moitié."
+      },
+      "hover": {
+        "Label": "Peut faire du vol stationnaire"
+      },
+      "ignoredTerrain": {
+        "Label": "Ignore le terrain difficile",
+        "Tip": "Utilisez all ou nonmagical pour l'ignorer entièrement, ou un type de terrain pour ce type uniquement."
+      },
+      "senseRange": {
+        "Label": "Portée du sens",
+        "Tip": "Améliorer définit la portée, ou l'augmente si la créature a déjà ce sens. Remplacer la définit exactement."
+      },
+      "size": {
+        "Label": "Taille",
+        "Tip": "Remplacer définit la taille. Améliorer ne fait que rendre la créature plus grande."
+      },
+      "creatureType": {
+        "Label": "Type de créature"
+      },
+      "creatureSubtype": {
+        "Label": "Sous-type de créature"
+      },
+      "weaponProficiency": {
+        "Label": "Maîtrise d'arme",
+        "Tip": "sim et mar donnent toutes les armes courantes ou de guerre, ou choisissez une seule arme."
+      },
+      "weaponMastery": {
+        "Label": "Botte d'arme",
+        "Tip": "Donne la propriété de botte de cette arme."
+      },
+      "weaponMasteryBonus": {
+        "Label": "Propriété de botte supplémentaire",
+        "Tip": "Une propriété de botte supplémentaire pour les armes dont le personnage possède déjà la botte."
+      },
+      "armorProficiency": {
+        "Label": "Maîtrise d'armure",
+        "Tip": "lgt, med, hvy pour les armures légères, intermédiaires, lourdes, shl pour les boucliers."
+      },
+      "proficiencyBonus": {
+        "Label": "Bonus de maîtrise"
+      },
+      "initiativeBonus": {
+        "Label": "Bonus d'initiative"
+      },
+      "initiativeMode": {
+        "Label": "Avantage à l'initiative",
+        "Tip": "1 pour l'avantage, -1 pour le désavantage à l'initiative."
+      },
+      "concentrationBonus": {
+        "Label": "Bonus aux jets de sauvegarde de concentration"
+      },
+      "concentrationMode": {
+        "Label": "Avantage aux jets de sauvegarde de concentration",
+        "Tip": "1 pour l'avantage, -1 pour le désavantage aux jets de sauvegarde de concentration."
+      },
+      "concentrationLimit": {
+        "Label": "Limite de concentration"
+      },
+      "deathSaveMode": {
+        "Label": "Avantage aux jets de sauvegarde contre la mort",
+        "Tip": "1 pour l'avantage, -1 pour le désavantage aux jets de sauvegarde contre la mort."
+      },
+      "attunementMax": {
+        "Label": "Emplacements d'harmonisation"
+      },
+      "encumbranceMultiplier": {
+        "Label": "Multiplicateur de capacité de charge",
+        "Tip": "2 double le seuil, comme Carrure puissante."
+      },
+      "encumbranceBonus": {
+        "Label": "Bonus de capacité de charge"
+      },
+      "scaleValue": {
+        "Label": "Valeur d'échelle",
+        "Tip": "Modifie une valeur d'échelle d'une classe, sous-classe ou autre aptitude, par ex. les Rages du barbare. Les valeurs d'échelle du personnage apparaissent en premier, avec leurs valeurs actuelles."
+      },
+      "scaleNumber": {
+        "Label": "Valeur d'échelle : nombre de dés",
+        "Tip": "Pour les valeurs d'échelle en dés, par ex. +1 fait passer une attaque sournoise de 3d6 à 4d6."
+      },
+      "scaleFaces": {
+        "Label": "Valeur d'échelle : taille du dé",
+        "Tip": "Pour les valeurs d'échelle en dés, par ex. +2 transforme un d6 en d8."
+      },
+      "scaleModifiers": {
+        "Label": "Valeur d'échelle : modificateurs de dés",
+        "Tip": "Modificateurs de dés pour les valeurs d'échelle en dés, par ex. r=1 relance les 1."
+      },
+      "hiddenItems": {
+        "Label": "Masquer des objets sur la fiche",
+        "Tip": "Un ID d'objet, un identifiant, ou type:identifiant comme spell:mage-hand."
+      },
+      "name": {
+        "Label": "Nom de l'acteur",
+        "Tip": "{} représente le nom actuel. Modifie le nom de la fiche, pas celui du token."
+      },
+      "img": {
+        "Label": "Image de l'acteur"
+      },
+      "lightDim": {
+        "Label": "Rayon de lumière faible"
+      },
+      "lightBright": {
+        "Label": "Rayon de lumière vive"
+      },
+      "lightColor": {
+        "Label": "Couleur de la lumière"
+      },
+      "lightAlpha": {
+        "Label": "Intensité de la lumière"
+      },
+      "lightAnimation": {
+        "Label": "Animation de la lumière"
+      },
+      "lightNegative": {
+        "Label": "Ténèbres au lieu de lumière",
+        "Tip": "true transforme la lumière en ténèbres, par ex. pour un effet de Ténèbres."
+      },
+      "light": {
+        "Label": "Configuration complète de la lumière",
+        "Tip": "Définit plusieurs valeurs de lumière à la fois avec un seul objet JSON."
+      }
+    },
+    "References": {
+      "Pick": "Insérer une référence",
+      "Title": "Références",
+      "Search": "Rechercher des références",
+      "IntroActor": "Cliquez sur une référence pour l'insérer dans la valeur. Les valeurs d'échelle affichent la valeur actuelle de ce personnage.",
+      "IntroItem": "Cliquez sur une référence pour l'insérer dans la valeur. Ouvrez une classe ou une sous-classe pour voir ses valeurs d'échelle.",
+      "Group": {
+        "Common": "Courantes",
+        "Abilities": "Caractéristiques",
+        "Classes": "Niveaux de classe",
+        "Scale": "Valeurs d'échelle"
+      },
+      "Prof": "Bonus de maîtrise",
+      "Level": "Niveau du personnage",
+      "CR": "Facteur de puissance",
+      "HPMax": "Maximum de points de vie",
+      "SpellMod": "Modificateur de la caractéristique d'incantation",
+      "SpellDC": "DD de sauvegarde des sorts",
+      "AbilityMod": "Modificateur de {ability}",
+      "AbilityScore": "Valeur de {ability}",
+      "ClassLevels": "Niveaux de {name}",
+      "ScaleOf": "Valeurs d'échelle : {name}"
+    },
+    "ScalePart": {
+      "Number": "nombre de dés",
+      "Faces": "taille du dé",
+      "Die": "dé (par ex. d8)"
+    },
+    "Scale": {
+      "Own": "Ce personnage",
+      "Classes": "Classes",
+      "Subclasses": "Sous-classes",
+      "Loading": "Chargement des valeurs d'échelle…",
+      "None": "Aucune valeur d'échelle.",
+      "TypeMismatch": "Il s'agit d'une valeur d'échelle de type {type}, qui ne convient pas à cet attribut. Choisissez l'entrée Valeur d'échelle correspondante."
+    }
+  }
+}

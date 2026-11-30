@@ -2,7 +2,7 @@
   "id": "niks-dnd5e-effects-helper",
   "title": "Nik's DnD5e Effects Helper",
   "description": "<p>Makes active effects in D&amp;D 5e easy to set up: pick attributes by name with tips on how to use them, readable choices for advantage and damage options, and a visual condition builder instead of hand-written JSON.</p>",
-  "version": "14.3.0",
+  "version": "14.4.0",
   "url": "https://github.com/nschoenwald/niks-dnd5e-effects-helper",
   "manifest": "https://github.com/nschoenwald/niks-dnd5e-effects-helper/releases/latest/download/module.json",
   "download": "https://github.com/nschoenwald/niks-dnd5e-effects-helper/releases/latest/download/module.zip",
@@ -45,6 +45,11 @@
       "lang": "de",
       "name": "Deutsch",
       "path": "lang/de.json"
+    },
+    {
+      "lang": "fr",
+      "name": "Français",
+      "path": "lang/fr.json"
     }
   ]
 }

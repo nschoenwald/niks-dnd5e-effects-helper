@@ -97,7 +97,7 @@ Paste the following manifest URL into Foundry's **Manifest URL** field:
 https://github.com/nschoenwald/niks-dnd5e-effects-helper/releases/latest/download/module.json
 ```
 
-Languages: English, German.
+Languages: English, German, French (thanks Kameleau).
 
 ## ❤️ Modules by Nik
 

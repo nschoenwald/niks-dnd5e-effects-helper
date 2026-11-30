@@ -2,6 +2,10 @@
 
 All notable changes to Nik's DnD5e Effects Helper are documented in this file.
 
+## [14.4.0] - 2026-11-30
+### Added
+- **French translation**: The module is now available in French, reviewed by Kameleau. Thank you!
+
 ## [14.3.0] - 2026-11-15
 ### Added
 - **Scale values from lists**: The attribute picker's scale value entries let you pick the class or feature and the scale value from lists instead of typing identifiers: the character's own scale values with their current values first, then every class and subclass in your world and compendiums. A warning shows when the scale value's type doesn't fit the entry.
