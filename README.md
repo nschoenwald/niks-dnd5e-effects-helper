@@ -4,6 +4,8 @@
 [![D&D 5e](https://img.shields.io/badge/D%26D%205e-6.1.0-red.svg)](https://github.com/foundryvtt/dnd5e)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Latest Release](https://img.shields.io/github/v/release/nschoenwald/niks-dnd5e-effects-helper?color=purple)](https://github.com/nschoenwald/niks-dnd5e-effects-helper/releases/latest)
+[![Latest Downloads](https://img.shields.io/github/downloads/nschoenwald/niks-dnd5e-effects-helper/latest/module.zip?label=latest%20downloads)](https://github.com/nschoenwald/niks-dnd5e-effects-helper/releases/latest)
+[![Total Downloads](https://img.shields.io/github/downloads/nschoenwald/niks-dnd5e-effects-helper/module.zip?label=total%20downloads)](https://github.com/nschoenwald/niks-dnd5e-effects-helper/releases)
 
 Makes active effects in **D&D 5e** easy to set up for **Foundry VTT (v14)**: pick attributes by name instead of typing keys, see which change type and value they need, and set up the **rule** changes (advantage, roll bonuses, minimum and maximum rolls, ways past immunity and resistance) limited to exactly the rolls you want, without typing codes or JSON.
 
