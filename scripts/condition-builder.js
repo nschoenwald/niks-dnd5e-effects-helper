@@ -2,16 +2,18 @@
  * Visual editor for dnd5e's FiltersField (rule conditions on a change, and the effect-wide conditions).
  *
  * dnd5e's `<filters-input>` dispatches a cancelable, bubbling "edit" event before it opens its JSON editor
- * (FiltersInputElement#onOpenEditor in dnd5e 6.1.0). `interceptFilterEdit` cancels it and opens this builder instead.
+ * (FiltersInputElement#onOpenEditor in dnd5e 6.1.2). `interceptFilterEdit` cancels it and opens this builder instead.
  * The builder writes the result back through the input's `value` setter, which refreshes dnd5e's breakdown and fires
  * the form's change event.
  */
 
-import { MODULE_ID, SETTINGS, t } from "./constants.js";
+import { choices, keepValue } from "./choices.js";
+import { MODULE_ID, SETTINGS, t, tf } from "./constants.js";
 import {
-  COMPARISONS, GROUP_OPERATORS, changeOperator, createGroup, createRule, fieldsForContext, getField,
-  parseFilters, serializeFilters
+  COMPARISONS, GROUP_OPERATORS, changeOperator, contextForChange, createGroup, createRule, fieldsForContext, getField,
+  hasProblems, nodeProblem, parseFilters, serializeFilters
 } from "./fields.js";
+import { changeFields, openChild, warnTargetGone } from "./windows.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 const { createSelectInput, createMultiSelectInput } = foundry.applications.fields;
@@ -23,13 +25,27 @@ const CONTEXT_LABELS = {
   check: "DND5E.EFFECT.Change.Key.Check",
   save: "DND5E.EFFECT.Change.Key.Save",
   damage: "DND5E.EFFECT.Change.Key.Damage",
+  damageOptions: "DND5E.EFFECT.Change.Key.Damage",
   healing: "DND5E.EFFECT.Change.Key.Healing"
+};
+
+/** Intro texts of the contexts that aren't rolls. */
+const CONTEXT_INTROS = { effect: "Builder.IntroEffect", standard: "Builder.IntroStandard" };
+
+/** Why a field can't be used in a context, where there's more to say than "the value doesn't exist". */
+const UNAVAILABLE = {
+  "hpPct:effect": "Unavailable.HpPct",
+  "hpPct:standard": "Unavailable.HpPct",
+  "damageType:damageOptions": "Unavailable.DamageType"
 };
 
 /** Marks a `<filters-input>` whose next "edit" event should open dnd5e's own JSON editor. */
 const BYPASS = "nrbBypass";
 
-/** Open builders, so a second click brings the existing window forward. */
+/**
+ * Open builders by application and input name, so a second click brings the existing window forward.
+ * @type {WeakMap<ApplicationV2, Map<string, ConditionBuilder>>}
+ */
 const OPEN = new WeakMap();
 
 /* -------------------------------------------- */
@@ -57,7 +73,7 @@ export function interceptFilterEdit(app, element) {
     }
     if ( !game.settings.get(MODULE_ID, SETTINGS.conditionBuilder) ) return;
     event.preventDefault();
-    ConditionBuilder.openFor(input);
+    ConditionBuilder.openFor(app, input);
   });
 }
 
@@ -70,17 +86,6 @@ function openRawEditor(input) {
   input.querySelector("button")?.click();
 }
 
-/**
- * Work out which roll the conditions are checked against.
- * @param {HTMLElement} input
- * @returns {string|null}  A change key ("attack", "damage", …), "effect" for effect-wide conditions, or null.
- */
-function contextFor(input) {
-  if ( input.name === "system.conditions" ) return "effect";
-  const key = input.closest("form")?.querySelector('select[name$="key"]')?.value;
-  return key in CONTEXT_LABELS ? key : null;
-}
-
 /* -------------------------------------------- */
 /*  Application                                 */
 /* -------------------------------------------- */
@@ -88,15 +93,16 @@ function contextFor(input) {
 export class ConditionBuilder extends ApplicationV2 {
   /**
    * @param {object} options
-   * @param {HTMLElement} options.input       The `<filters-input>` being edited.
-   * @param {BuilderGroup} options.root        Parsed conditions.
-   * @param {string|null} options.context     Roll the conditions apply to.
+   * @param {ApplicationV2} options.source    Application with the `<filters-input>` being edited.
+   * @param {HTMLElement} options.input       The `<filters-input>`.
+   * @param {BuilderGroup} options.root       Parsed conditions.
    */
-  constructor({ input, root, context, ...options }) {
+  constructor({ source, input, root, ...options }) {
     super(options);
-    this.input = input;
+    this.source = source;
     this.root = root;
-    this.context = context;
+    this.#input = input;
+    this.#inputName = input.name;
   }
 
   /** @override */
@@ -108,10 +114,11 @@ export class ConditionBuilder extends ApplicationV2 {
       resizable: true,
       contentClasses: ["standard-form"]
     },
-    position: { width: 680, height: "auto" },
+    position: { width: 760, height: "auto" },
     actions: {
       addRule: ConditionBuilder.#onAddRule,
       addGroup: ConditionBuilder.#onAddGroup,
+      negate: ConditionBuilder.#onNegate,
       remove: ConditionBuilder.#onRemove,
       save: ConditionBuilder.#onSave,
       cancel: ConditionBuilder.#onCancel,
@@ -131,17 +138,73 @@ export class ConditionBuilder extends ApplicationV2 {
    */
   showAll = false;
 
+  /** The `<filters-input>` the builder was opened for. */
+  #input;
+
+  /** Its form name, to find it again after the sheet was re-rendered. */
+  #inputName;
+
+  /* -------------------------------------------- */
+
+  /**
+   * The input to write to, or null if the sheet doesn't show it anymore.
+   * @type {HTMLElement|null}
+   */
+  get input() {
+    if ( this.#input.isConnected ) return this.#input;
+    const inputs = this.source.element?.isConnected ? this.source.element.querySelectorAll("filters-input") : [];
+    const input = Array.from(inputs).find(i => i.name === this.#inputName);
+    if ( input ) this.#input = input;
+    return input ?? null;
+  }
+
+  /**
+   * What the conditions are checked against, as currently set in the sheet.
+   * @type {ConditionContext|null}
+   */
+  get context() {
+    if ( this.#inputName === "system.conditions" ) return "effect";
+    if ( !this.source.effect || !this.source.change ) return null;
+    const { key, type } = changeFields(this.source.element);
+    return contextForChange(type?.value, key?.value);
+  }
+
+  /**
+   * Whether the item fields can match. Effects directly on an actor have no item to check outside of rolls.
+   * @param {ConditionContext|null} context
+   * @returns {boolean}
+   */
+  #hasItem(context) {
+    if ( !(context in CONTEXT_INTROS) ) return true;
+    const effect = this.source.effect ?? this.source.document;
+    return !(effect?.parent instanceof Actor);
+  }
+
+  /**
+   * Whether a field's value exists where these conditions are checked.
+   * @param {FieldDefinition} field
+   * @param {ConditionContext|null} context
+   * @returns {boolean}
+   */
+  #isAvailable(field, context) {
+    if ( !context ) return true;
+    return field.contexts.includes(context) && ((field.group !== "Item") || this.#hasItem(context));
+  }
+
   /* -------------------------------------------- */
   /*  Factory                                     */
   /* -------------------------------------------- */
 
   /**
    * Open the builder for a `<filters-input>`, or bring an already open one forward.
+   * @param {ApplicationV2} source
    * @param {HTMLElement} input
    * @returns {ConditionBuilder|void}
    */
-  static openFor(input) {
-    const existing = OPEN.get(input);
+  static openFor(source, input) {
+    if ( !OPEN.has(source) ) OPEN.set(source, new Map());
+    const open = OPEN.get(source);
+    const existing = open.get(input.name);
     if ( existing?.rendered ) return existing.bringToFront();
 
     let root;
@@ -153,9 +216,9 @@ export class ConditionBuilder extends ApplicationV2 {
       return openRawEditor(input);
     }
 
-    const app = new this({ input, root, context: contextFor(input) });
-    OPEN.set(input, app);
-    app.render({ force: true, window: { windowId: input.ownerDocument.defaultView.id } });
+    const app = new this({ source, input, root });
+    open.set(input.name, app);
+    openChild(source, app);
     return app;
   }
 
@@ -167,23 +230,24 @@ export class ConditionBuilder extends ApplicationV2 {
   async _renderHTML(context, options) {
     const content = document.createElement("div");
     content.className = "nrb-content";
+    const where = this.context;
 
-    // Which roll these conditions are checked against
+    // What these conditions are checked against
     const intro = document.createElement("p");
     intro.className = "hint";
-    intro.textContent = this.context === "effect" ? t("Builder.IntroEffect")
-      : this.context ? game.i18n.format("NRB.Builder.IntroRoll", { roll: game.i18n.localize(CONTEXT_LABELS[this.context]) })
-        : t("Builder.IntroGeneric");
+    intro.textContent = where in CONTEXT_LABELS
+      ? tf("Builder.IntroRoll", { roll: game.i18n.localize(CONTEXT_LABELS[where]) })
+      : t(CONTEXT_INTROS[where] ?? "Builder.IntroGeneric");
     content.append(intro);
 
-    if ( this.context ) {
+    if ( where ) {
       const label = document.createElement("label");
       label.className = "nrb-show-all checkbox";
       const box = document.createElement("input");
       box.type = "checkbox";
       box.checked = this.showAll;
       box.dataset.role = "show-all";
-      label.append(box, t("Builder.ShowAll"));
+      label.append(box, t("Builder.ShowUnavailable"));
       content.append(label);
     }
 
@@ -192,6 +256,7 @@ export class ConditionBuilder extends ApplicationV2 {
     // JSON preview
     const details = document.createElement("details");
     details.className = "nrb-preview";
+    details.open = !!this.element?.querySelector(".nrb-preview")?.open;
     const summary = document.createElement("summary");
     summary.textContent = t("Builder.Preview");
     const pre = document.createElement("pre");
@@ -202,10 +267,20 @@ export class ConditionBuilder extends ApplicationV2 {
     // Footer
     const footer = document.createElement("footer");
     footer.className = "form-footer";
-    footer.innerHTML = `
-      <button type="button" data-action="rawJson"><i class="fa-solid fa-code"></i>${t("Builder.RawJson")}</button>
-      <button type="button" data-action="cancel"><i class="fa-solid fa-xmark"></i>${game.i18n.localize("Cancel")}</button>
-      <button type="button" data-action="save"><i class="fa-solid fa-floppy-disk"></i>${game.i18n.localize("Save")}</button>`;
+    footer.append(...[
+      ["rawJson", "fa-code", t("Builder.RawJson")],
+      ["cancel", "fa-xmark", game.i18n.localize("COMMON.Cancel")],
+      ["save", "fa-floppy-disk", game.i18n.localize("EDITOR.Save")]
+    ].map(([action, icon, label]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.action = action;
+      const i = document.createElement("i");
+      i.className = `fa-solid ${icon}`;
+      i.inert = true;
+      button.append(i, label);
+      return button;
+    }));
     content.append(footer);
     return content;
   }
@@ -214,7 +289,15 @@ export class ConditionBuilder extends ApplicationV2 {
 
   /** @override */
   _replaceHTML(result, content, options) {
+    // Keep the focus on the same control, so the builder stays usable with the keyboard.
+    const { role, action, path } = content.contains(content.ownerDocument.activeElement)
+      ? content.ownerDocument.activeElement.dataset : {};
+    const { scrollTop } = content;
     content.replaceChildren(result);
+    content.scrollTop = scrollTop;
+    if ( !role && !action ) return;
+    Array.from(content.querySelectorAll("[data-role], [data-action]"))
+      .find(e => (e.dataset.role === role) && (e.dataset.action === action) && (e.dataset.path === path))?.focus();
   }
 
   /* -------------------------------------------- */
@@ -236,9 +319,7 @@ export class ConditionBuilder extends ApplicationV2 {
       options: GROUP_OPERATORS.map(value => ({ value, label: t(`GroupOp.${value}`) })),
       value: group.op
     });
-    op.dataset.role = "group-op";
-    op.dataset.path = path;
-    header.append(op, this.#button("addRule", path, "fa-plus", "Builder.AddRule"),
+    header.append(this.#control(op, "group-op", path), this.#button("addRule", path, "fa-plus", "Builder.AddRule"),
       this.#button("addGroup", path, "fa-folder-plus", "Builder.AddGroup"));
     if ( path ) header.append(this.#button("remove", path, "fa-trash", "Builder.Remove"));
     element.append(header);
@@ -264,7 +345,7 @@ export class ConditionBuilder extends ApplicationV2 {
   /* -------------------------------------------- */
 
   /**
-   * Render a single rule row: field, parameter, operator, value, remove.
+   * Render a single rule: field, parameter, "not", operator, value, remove, and a note if something is wrong with it.
    * @param {BuilderRule} rule
    * @param {string} path
    * @returns {HTMLElement}
@@ -276,49 +357,72 @@ export class ConditionBuilder extends ApplicationV2 {
     row.dataset.path = path;
 
     // Field
-    const fields = [...fieldsForContext(this.showAll ? null : this.context)];
-    if ( !fields.includes(field) ) fields.push(field);
+    const context = this.context;
+    const fields = fieldsForContext(null).filter(f => this.showAll || (f === field) || this.#isAvailable(f, context));
     const fieldSelect = createSelectInput({
       options: fields.map(f => ({ value: f.id, label: t(`Field.${f.id}`), group: t(`Group.${f.group}`) })),
       value: field.id
     });
-    fieldSelect.dataset.role = "field";
-    row.append(this.#withPath(fieldSelect, path));
+    row.append(this.#control(fieldSelect, "field", path));
 
-    // Parameter (condition or custom path)
-    if ( field.param === "status" ) {
-      const options = field.choices();
-      if ( rule.param && !options.some(o => o.value === rule.param) ) options.push({ value: rule.param, label: rule.param });
-      const select = createSelectInput({ options, value: rule.param });
-      select.dataset.role = "param";
-      row.append(this.#withPath(select, path));
-    } else if ( field.param === "path" ) {
+    // Parameter (condition, class or custom path)
+    if ( field.param?.choices ) {
+      const options = keepValue(choices(field.param.choices), rule.param);
+      row.append(this.#control(createSelectInput({ options, value: rule.param }), "param", path));
+    } else if ( field.param ) {
       const input = document.createElement("input");
       Object.assign(input, { type: "text", value: rule.param ?? "", placeholder: "roll.type" });
-      input.dataset.role = "param";
-      row.append(this.#withPath(input, path));
+      row.append(this.#control(input, "param", path));
+    }
+
+    // Not. Yes / no fields already have their own opposite.
+    if ( field.input !== "boolean" ) {
+      const not = this.#button("negate", path, "", "Builder.Negate");
+      not.className = "nrb-negate";
+      not.classList.toggle("active", !!rule.negate);
+      not.ariaPressed = String(!!rule.negate);
+      not.textContent = t("Builder.Not");
+      row.append(not);
     }
 
     // Operator
     if ( field.operators.length > 1 ) {
-      const op = createSelectInput({
-        options: field.operators.map(value => ({ value, label: t(COMPARISONS[value].label) })),
-        value: rule.op
-      });
-      op.dataset.role = "op";
-      row.append(this.#withPath(op, path));
+      const options = field.operators.map(value => ({ value, label: t(`Op.${field.opLabels?.[value] ?? value}`) }));
+      row.append(this.#control(createSelectInput({ options: keepValue(options, rule.op), value: rule.op }), "op", path));
     } else {
       const label = document.createElement("span");
       label.className = "nrb-op-label";
-      label.textContent = t(field.param === "status" ? "Op.statusLevel" : COMPARISONS[rule.op].label);
+      label.textContent = t(`Op.${rule.op}`);
       row.append(label);
     }
 
     // Value
-    row.append(this.#withPath(this.#renderValue(field, rule), path));
-
+    row.append(this.#control(this.#renderValue(field, rule), "value", path));
     row.append(this.#button("remove", path, "fa-trash", "Builder.Remove"));
+
+    const note = document.createElement("p");
+    note.className = "nrb-note";
+    note.dataset.notePath = path;
+    note.textContent = this.#noteText(rule);
+    note.hidden = !note.textContent;
+    row.append(note);
     return row;
+  }
+
+  /* -------------------------------------------- */
+
+  /**
+   * What the user should know about a rule: it's incomplete, or can't be checked here.
+   * @param {BuilderRule} rule
+   * @returns {string}
+   */
+  #noteText(rule) {
+    const problem = nodeProblem(rule);
+    if ( problem ) return t(`Problem.${problem}`);
+    const field = getField(rule.field);
+    const context = this.context;
+    if ( this.#isAvailable(field, context) ) return "";
+    return t(UNAVAILABLE[`${field.id}:${context}`] ?? "Unavailable.Generic");
   }
 
   /* -------------------------------------------- */
@@ -341,12 +445,10 @@ export class ConditionBuilder extends ApplicationV2 {
       element.dataset.type = "boolean";
     }
 
-    else if ( field.choices && (field.param !== "status") ) {
-      const options = field.choices();
+    else if ( field.choices ) {
+      const options = choices(field.choices);
       const values = multiple ? (rule.value ?? []) : [rule.value];
-      for ( const v of values ) {
-        if ( v && !options.some(o => o.value === v) ) options.push({ value: v, label: v });
-      }
+      for ( const v of values ) keepValue(options, v);
       if ( multiple ) {
         element = createMultiSelectInput({ options, value: rule.value ?? [] });
         element.dataset.type = "multi";
@@ -364,7 +466,7 @@ export class ConditionBuilder extends ApplicationV2 {
     else if ( field.input === "number" ) {
       element = document.createElement("input");
       Object.assign(element, { type: "number", value: rule.value ?? 0, step: "any" });
-      if ( field.param === "status" ) element.min = 1;
+      if ( field.initial ) element.min = field.initial;
       element.dataset.type = "number";
     }
 
@@ -377,7 +479,6 @@ export class ConditionBuilder extends ApplicationV2 {
       element.dataset.type = json ? "json" : "string";
     }
 
-    element.dataset.role = "value";
     element.classList.add("nrb-value");
     return element;
   }
@@ -395,7 +496,7 @@ export class ConditionBuilder extends ApplicationV2 {
   #button(action, path, icon, label) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = `icon fa-solid ${icon}`;
+    if ( icon ) button.className = `icon fa-solid ${icon}`;
     button.dataset.action = action;
     button.dataset.path = path;
     button.dataset.tooltip = "";
@@ -404,12 +505,14 @@ export class ConditionBuilder extends ApplicationV2 {
   }
 
   /**
-   * Tag a control with its node path.
+   * Tag a control with its role and node path.
    * @param {HTMLElement} element
+   * @param {string} role
    * @param {string} path
    * @returns {HTMLElement}
    */
-  #withPath(element, path) {
+  #control(element, role, path) {
+    element.dataset.role = role;
     element.dataset.path = path;
     return element;
   }
@@ -435,7 +538,8 @@ export class ConditionBuilder extends ApplicationV2 {
   /** @inheritDoc */
   _onClose(options) {
     super._onClose(options);
-    if ( OPEN.get(this.input) === this ) OPEN.delete(this.input);
+    const open = OPEN.get(this.source);
+    if ( open?.get(this.#inputName) === this ) open.delete(this.#inputName);
   }
 
   /* -------------------------------------------- */
@@ -492,14 +596,25 @@ export class ConditionBuilder extends ApplicationV2 {
         changeOperator(node, target.value);
         return this.render();
       case "value":
-        node.value = readValue(target);
+        node.value = readValue(target, COMPARISONS[node.op]?.multiple);
         break;
     }
-    const preview = this.element.querySelector(".nrb-preview pre");
-    if ( preview ) preview.textContent = this.#previewText();
+    this.element.querySelector(".nrb-preview pre").textContent = this.#previewText();
+    for ( const note of this.element.querySelectorAll(".nrb-note") ) {
+      note.textContent = this.#noteText(this.#getNode(note.dataset.notePath));
+      note.hidden = !note.textContent;
+    }
   }
 
   /* -------------------------------------------- */
+
+  /**
+   * The field new rules start with.
+   * @returns {string}
+   */
+  #firstField() {
+    return fieldsForContext(null).find(f => this.#isAvailable(f, this.context)).id;
+  }
 
   /**
    * @this {ConditionBuilder}
@@ -508,7 +623,7 @@ export class ConditionBuilder extends ApplicationV2 {
    */
   static #onAddRule(event, target) {
     const group = this.#getNode(target.dataset.path);
-    group.children.push(createRule(fieldsForContext(this.context)[0].id));
+    group.children.push(createRule(this.#firstField()));
     this.render();
   }
 
@@ -520,8 +635,19 @@ export class ConditionBuilder extends ApplicationV2 {
   static #onAddGroup(event, target) {
     const group = this.#getNode(target.dataset.path);
     const child = createGroup(group.op === "OR" ? "AND" : "OR");
-    child.children.push(createRule(fieldsForContext(this.context)[0].id));
+    child.children.push(createRule(this.#firstField()));
     group.children.push(child);
+    this.render();
+  }
+
+  /**
+   * @this {ConditionBuilder}
+   * @param {PointerEvent} event
+   * @param {HTMLElement} target
+   */
+  static #onNegate(event, target) {
+    const rule = this.#getNode(target.dataset.path);
+    rule.negate = !rule.negate;
     this.render();
   }
 
@@ -537,11 +663,28 @@ export class ConditionBuilder extends ApplicationV2 {
   }
 
   /**
+   * Write the conditions to the sheet.
+   * @returns {boolean}  False if there's no input to write to anymore. The builder then stays open.
+   */
+  #write() {
+    const input = this.input;
+    if ( !input || input.disabled ) {
+      warnTargetGone();
+      return false;
+    }
+    input.value = serializeFilters(this.root);
+    return true;
+  }
+
+  /**
    * @this {ConditionBuilder}
    */
   static #onSave() {
-    this.input.value = serializeFilters(this.root);
-    this.close();
+    if ( hasProblems(this.root) ) {
+      ui.notifications.warn("NRB.Builder.Incomplete", { localize: true });
+      return;
+    }
+    if ( this.#write() ) this.close();
   }
 
   /**
@@ -555,11 +698,17 @@ export class ConditionBuilder extends ApplicationV2 {
    * Hand the current state to dnd5e's JSON editor.
    * @this {ConditionBuilder}
    */
-  static #onRawJson() {
+  static async #onRawJson() {
+    // The effect sheet saves and re-renders on every change. dnd5e's editor writes to the input it was opened from, so
+    // wait for the new one. The timeout covers a change that doesn't lead to an update.
+    const rendered = this.source.options.form?.submitOnChange ? new Promise(resolve => {
+      this.source.addEventListener("render", resolve, { once: true });
+      setTimeout(resolve, 1000);
+    }) : null;
+    if ( !this.#write() ) return;
+    await Promise.all([rendered, this.close()]);
     const input = this.input;
-    input.value = serializeFilters(this.root);
-    this.close();
-    openRawEditor(input);
+    if ( input ) openRawEditor(input);
   }
 }
 
@@ -570,9 +719,10 @@ export class ConditionBuilder extends ApplicationV2 {
 /**
  * Read a value control, converting to the stored type.
  * @param {HTMLElement} element
+ * @param {boolean} [multiple]  The operator expects a list.
  * @returns {any}
  */
-function readValue(element) {
+function readValue(element, multiple) {
   switch ( element.dataset.type ) {
     case "boolean": return element.value === "true";
     case "number": {
@@ -580,7 +730,7 @@ function readValue(element) {
       return Number.isFinite(number) ? number : 0;
     }
     case "multi": return Array.from(element.value ?? []);
-    case "json": return parseLoose(element.value);
+    case "json": return multiple ? parseList(element.value) : parseLoose(element.value);
     default: return element.value;
   }
 }
@@ -597,6 +747,18 @@ function parseLoose(text) {
   } catch {
     return trimmed;
   }
+}
+
+/**
+ * Read a custom list: a JSON list, or values separated by commas.
+ * @param {string} text
+ * @returns {any[]}
+ */
+function parseList(text) {
+  const value = parseLoose(text);
+  if ( Array.isArray(value) ) return value;
+  if ( typeof value !== "string" ) return [value];
+  return value.split(",").map(parseLoose).filter(v => v !== "");
 }
 
 /**

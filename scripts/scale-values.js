@@ -1,12 +1,14 @@
 /**
  * Scale values (ScaleValue advancements) that effects can change or refer to.
  *
- * In dnd5e 6.1.0 `system.scale` on an actor is `{ [itemIdentifier]: { [scaleIdentifier]: ScaleValueType } }`,
+ * In dnd5e 6.1.2 `system.scale` on an actor is `{ [itemIdentifier]: { [scaleIdentifier]: ScaleValueType } }`,
  * built from every owned item with ScaleValue advancements (CreatureTemplate#_prepareScaleValues), and the same object
  * is the `@scale` roll data. Classes and subclasses that aren't owned come from dnd5e's item registry
  * (`dnd5e.registry.classes` / `.subclasses`), which only knows names, identifiers and source UUIDs, so their
  * advancements are read by loading the source item when it's chosen.
  */
+
+import { logError } from "./constants.js";
 
 /**
  * @typedef ScaleSource
@@ -92,7 +94,12 @@ export async function loadScales(source) {
   if ( source.scales ) return source.scales;
   if ( !source.uuid ) return [];
   if ( !CACHE.has(source.uuid) ) {
-    CACHE.set(source.uuid, fromUuid(source.uuid).then(item => scalesOfItem(item)).catch(() => []));
+    CACHE.set(source.uuid, fromUuid(source.uuid).then(item => scalesOfItem(item)).catch(error => {
+      // Don't remember a failed load, so choosing the item again retries it.
+      CACHE.delete(source.uuid);
+      logError(`Couldn't load the scale values of ${source.uuid}`, error);
+      return [];
+    }));
   }
   return CACHE.get(source.uuid);
 }

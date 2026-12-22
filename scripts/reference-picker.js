@@ -2,34 +2,73 @@
  * Picker for roll data references (`@prof`, `@abilities.dex.mod`, `@scale.rogue.sneak-attack`, …) that inserts the
  * chosen reference into a change's value at the cursor.
  *
- * Paths checked in dnd5e 6.1.0: `prof` (CreatureTemplate#getRollData), `abilities.*.mod`, `attributes.hp.max`,
+ * Paths checked in dnd5e 6.1.2: `prof` (CreatureTemplate#getRollData), `abilities.*.mod`, `attributes.hp.max`,
  * `attributes.spell.mod` / `.dc` (prepared in CharacterData/NPCData), `details.level`, `details.cr`,
  * `classes.<id>.levels` and `subclasses.<id>.levels` (CharacterData#getRollData), `scale.<item>.<scale>` (system.scale).
  */
 
-import { t } from "./constants.js";
+import { t, tf } from "./constants.js";
 import { actorScaleSources, loadScales, registryScaleSources, scaleReferences, scaleTypeLabel } from "./scale-values.js";
+import { openChild } from "./windows.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 
+/** Inputs the user has been in. The others report the cursor at the start, although nobody put it there. */
+const VISITED = new WeakSet();
+
 /**
- * Insert a reference into an input at the cursor, joined with " + " when it follows a value.
+ * Remember when the user goes into an input, so references are inserted at the cursor from then on.
+ * @param {HTMLInputElement} input
+ */
+export function trackCursor(input) {
+  input.addEventListener("focus", () => VISITED.add(input), { once: true });
+}
+
+/**
+ * Put a reference into a formula, joined with " + " where it follows or precedes another value.
+ * @param {string} value      Current formula.
+ * @param {string} reference
+ * @param {number} [start]    Selection to replace, the end of the formula by default.
+ * @param {number} [end]
+ * @returns {{value: string, position: number}}  New formula, and the cursor position after the reference.
+ */
+export function joinReference(value, reference, start=value.length, end=start) {
+  // Never split a number, die or reference: insert after it instead.
+  if ( start === end ) {
+    for ( const match of value.matchAll(/@[\w.-]+|[\w.]+/g) ) {
+      if ( (match.index < start) && (start < match.index + match[0].length) ) start = end = match.index + match[0].length;
+    }
+  }
+  let before = value.slice(0, start);
+  let after = value.slice(end);
+
+  if ( !before.trim() ) before = "";
+  // A sign belongs to the reference (-@prof), after another operator there's a space.
+  else if ( /(^|[(,+\-*/])\s*[+-]$/.test(before) || /[("[{:,]$/.test(before.trimEnd()) ) {
+    if ( before.trimEnd().endsWith(",") ) before = `${before.trimEnd()} `;
+  }
+  else if ( /[+\-*/%<>=&|?]$/.test(before.trimEnd()) ) before = `${before.trimEnd()} `;
+  else before = `${before.trimEnd()} + `;
+
+  if ( !after.trim() ) after = "";
+  else if ( /^\s*[)"\]},[]/.test(after) ) after = after.trimStart();
+  else if ( /^\s*[+\-*/%<>=&|?:]/.test(after) ) after = ` ${after.trimStart()}`;
+  else after = ` + ${after.trimStart()}`;
+
+  return { value: before + reference + after, position: before.length + reference.length };
+}
+
+/**
+ * Insert a reference into an input at the cursor, or at the end if the user hasn't been in the input.
  * @param {HTMLInputElement} input
  * @param {string} reference
  */
 export function insertReference(input, reference) {
-  const value = input.value;
-  const start = input.selectionStart ?? value.length;
-  const end = input.selectionEnd ?? start;
-  const before = value.slice(0, start);
-  const after = value.slice(end);
-  let join = "";
-  if ( /[+\-*/,]$/.test(before) ) join = " ";
-  else if ( before.trim() && !/[(\s]$/.test(before) ) join = " + ";
-  const text = `${join}${reference}`;
-  input.value = before + text + after;
+  const { value, position } = VISITED.has(input)
+    ? joinReference(input.value, reference, input.selectionStart ?? undefined, input.selectionEnd ?? undefined)
+    : joinReference(input.value, reference);
+  input.value = value;
   input.focus();
-  const position = before.length + text.length;
   input.setSelectionRange(position, position);
   input.dispatchEvent(new Event("change", { bubbles: true }));
 }
@@ -62,8 +101,8 @@ function staticReferences(actor) {
   groups.push({ group: t("References.Group.Abilities"), items: Object.entries(CONFIG.DND5E.abilities).flatMap(([k, c]) => {
     const label = game.i18n.localize(c.label);
     return [
-      { value: `@abilities.${k}.mod`, label: game.i18n.format("NRB.References.AbilityMod", { ability: label }) },
-      { value: `@abilities.${k}.value`, label: game.i18n.format("NRB.References.AbilityScore", { ability: label }) }
+      { value: `@abilities.${k}.mod`, label: tf("References.AbilityMod", { ability: label }) },
+      { value: `@abilities.${k}.value`, label: tf("References.AbilityScore", { ability: label }) }
     ];
   }) });
 
@@ -73,10 +112,10 @@ function staticReferences(actor) {
     : (dnd5e.registry?.classes?.options ?? []).map(o => ({ identifier: o.value, name: o.label }));
   const levelItems = [];
   for ( const { identifier, name, subclass } of classes ) {
-    levelItems.push({ value: `@classes.${identifier}.levels`, label: game.i18n.format("NRB.References.ClassLevels", { name }) });
+    levelItems.push({ value: `@classes.${identifier}.levels`, label: tf("References.ClassLevels", { name }) });
     if ( subclass ) levelItems.push({
       value: `@subclasses.${subclass.identifier}.levels`,
-      label: game.i18n.format("NRB.References.ClassLevels", { name: subclass.name })
+      label: tf("References.ClassLevels", { name: subclass.name })
     });
   }
   if ( levelItems.length ) groups.push({ group: t("References.Group.Classes"), items: levelItems });
@@ -131,13 +170,14 @@ export class ReferencePicker extends ApplicationV2 {
 
   /**
    * Open the picker.
+   * @param {ApplicationV2} source                   Sheet the reference is for.
    * @param {Actor5e|null} actor
    * @param {function(string): void} onSelect
    */
-  static openFor(actor, onSelect) {
+  static openFor(source, actor, onSelect) {
     this.#open?.close();
     this.#open = new this({ actor, onSelect });
-    this.#open.render({ force: true });
+    openChild(source, this.#open);
   }
 
   /** @inheritDoc */
@@ -210,7 +250,7 @@ export class ReferencePicker extends ApplicationV2 {
     const details = document.createElement("details");
     details.className = "nrb-picker-group nrb-lazy-group";
     const summary = document.createElement("summary");
-    summary.textContent = game.i18n.format("NRB.References.ScaleOf", { name: source.name });
+    summary.textContent = tf("References.ScaleOf", { name: source.name });
     details.append(summary);
     details.dataset.search = `${source.name} ${source.identifier}`.toLocaleLowerCase(game.i18n.lang);
     details.addEventListener("toggle", async () => {

@@ -73,12 +73,12 @@
 
 .nrb-condition-builder .nrb-rule > select,
 .nrb-condition-builder .nrb-rule > input {
-  flex: 1 1 8rem;
+  flex: 1 1 6.5rem;
   min-width: 0;
 }
 
 .nrb-condition-builder .nrb-rule > .nrb-value {
-  flex: 2 1 10rem;
+  flex: 1.5 1 8rem;
 }
 
 .nrb-condition-builder .nrb-rule > multi-select.nrb-value {
@@ -148,7 +148,8 @@
 
 .nrb-key-info .nrb-key-warning,
 .nrb-attribute-picker .nrb-key-warning {
-  color: var(--color-level-warning, #ee9b3a);
+  /* Mixed with the text color, so it's readable in both themes */
+  color: color-mix(in srgb, var(--color-level-warning, #ee9b3a) 55%, var(--color-text-primary));
   margin: 0;
 }
 
@@ -318,4 +319,44 @@
 
 .nrb-scale-control > * {
   flex: 1;
+}
+
+/* Condition builder: "not" and notes about a rule */
+.nrb-condition-builder .nrb-negate {
+  flex: 0 0 auto;
+  width: auto;
+  height: var(--input-height, 2rem);
+  padding: 0 0.5rem;
+  color: var(--nrb-muted);
+}
+
+.nrb-condition-builder .nrb-negate.active {
+  color: inherit;
+  font-weight: bold;
+  border-color: var(--nrb-group-accent);
+  background: color-mix(in srgb, var(--nrb-group-accent) 25%, transparent);
+}
+
+.nrb-condition-builder .nrb-note {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: var(--font-size-12);
+  /* Mixed with the text color, so it's readable in both themes */
+  color: color-mix(in srgb, var(--color-level-warning, #ee9b3a) 55%, var(--color-text-primary));
+}
+
+/* Change configuration: note for keys dnd5e has moved */
+.nrb-key-info .nrb-key-moved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0 0 0.25rem;
+}
+
+.nrb-key-info .nrb-key-moved button {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 0.125rem 0.5rem;
 }

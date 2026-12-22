@@ -11,7 +11,7 @@
       "IntroRoll": "This change only applies to {roll} that match these conditions. Without conditions it always applies.",
       "IntroEffect": "The whole effect is suppressed while these conditions don't match. They are checked against the actor, not against a roll.",
       "IntroGeneric": "The change only applies when these conditions match. Without conditions it always applies.",
-      "ShowAll": "Show fields for other rolls",
+      "ShowUnavailable": "Show fields that don't work here",
       "Preview": "JSON",
       "RawJson": "Edit JSON",
       "AddRule": "Add condition",
@@ -23,7 +23,12 @@
       "No": "No",
       "JsonPlaceholder": "Value, e.g. str, 5 or true",
       "JsonListPlaceholder": "List, e.g. [\"str\", \"dex\"]",
-      "Unreadable": "These conditions aren't valid JSON, so they open in the JSON editor."
+      "Unreadable": "These conditions aren't valid JSON, so they open in the JSON editor.",
+      "IntroStandard": "The change only applies while these conditions match. They are checked against the actor, not against a roll.",
+      "Not": "not",
+      "Negate": "Turn the condition around",
+      "Incomplete": "Some conditions are incomplete. Fill them in or remove them.",
+      "TargetGone": "The field this window belongs to isn't shown anymore, so nothing was changed."
     },
     "GroupOp": {
       "AND": "All of these",
@@ -45,7 +50,16 @@
       "icontains": "contains",
       "istartswith": "starts with",
       "empty": "is empty",
-      "statusLevel": "is active, level at least"
+      "statusLevel": "is active, level at least",
+      "subsetof": "only includes",
+      "contains": "contains exactly",
+      "startswith": "starts exactly with",
+      "endswith": "ends exactly with",
+      "iendswith": "ends with",
+      "statusAtMost": "is active, level at most",
+      "statusExact": "is active at exactly level",
+      "statusMore": "is active, level more than",
+      "statusLess": "is active, level less than"
     },
     "Group": {
       "Roll": "Roll",
@@ -75,7 +89,12 @@
       "level": "Character level",
       "cr": "Challenge rating",
       "hpPct": "Hit points (%)",
-      "custom": "Custom data path"
+      "custom": "Custom data path",
+      "spellLevel": "Spell level (0 for cantrips)",
+      "itemClass": "Class of the spell or feature",
+      "classLevel": "Class level",
+      "creatureType": "Creature type",
+      "hpTemp": "Temporary hit points"
     },
     "RollType": {
       "ability": "Ability check or save",
@@ -128,7 +147,9 @@
       "Example": "Example:",
       "Types": "Change type: {types}",
       "TypeWarning": "{type} usually doesn't fit this attribute. Use {recommended}.",
-      "Recommended": "{type} (recommended)"
+      "Recommended": "{type} (recommended)",
+      "Moved": "This is an old key. D&D 5e now uses",
+      "UseCurrent": "Use the current key"
     },
     "Mode": {
       "Advantage": "Advantage",
@@ -158,7 +179,10 @@
       "classId": "Class or feature",
       "classIdHint": "e.g. barbarian",
       "scaleId": "Scale value",
-      "scaleIdHint": "e.g. rages"
+      "scaleIdHint": "e.g. rages",
+      "communication": "Communication",
+      "slotLevel": "Slot level",
+      "activityType": "Activity type"
     },
     "Value": {
       "number": "A number.",
@@ -170,7 +194,9 @@
       "json": "JSON object.",
       "boolean": "true or false.",
       "color": "A color code like #ff8800.",
-      "acFormula": "A formula, or a JSON object with formula, label, armored and shielded."
+      "acFormula": "A formula, or a JSON object with formula, label, armored and shielded.",
+      "damagePart": "JSON: a formula and its damage type in double square brackets.",
+      "Unknown": "{value} (unknown value)"
     },
     "AttrGroup": {
       "Abilities": "Abilities & Saves",
@@ -185,7 +211,14 @@
       "Flags": "Special Traits",
       "Scale": "Class Scale Values",
       "Sheet": "Sheet & Items",
-      "Token": "Token Light"
+      "Token": "Token Light",
+      "TokenLook": "Token Appearance",
+      "Item": "Item",
+      "Weapon": "Weapon",
+      "ItemDamage": "Damage",
+      "Armor": "Armor & Equipment",
+      "Spell": "Spell",
+      "Activity": "Activities"
     },
     "Attr": {
       "abilityScore": {
@@ -483,6 +516,230 @@
       "light": {
         "Label": "Whole light configuration",
         "Tip": "Sets several light values at once with one JSON object."
+      },
+      "acCalculation": {
+        "Label": "Armor class calculation",
+        "Tip": "Adds a way to calculate AC, e.g. Mage Armor or Unarmored Defense. The highest valid one is used."
+      },
+      "acCalculationOld": {
+        "Label": "Armor class calculation (old key)",
+        "Tip": "Still works and is common in published content. For new effects, use Armor class calculation."
+      },
+      "acMinimum": {
+        "Label": "Minimum armor class",
+        "Tip": "The AC can't be lower than this, e.g. 17 for Barkskin."
+      },
+      "acOverride": {
+        "Label": "Fixed armor class",
+        "Tip": "Replaces every calculation with this number."
+      },
+      "senseSpecial": {
+        "Label": "Special senses",
+        "Tip": "Free text on the sheet. Start with a semicolon to keep other entries."
+      },
+      "movementSpecial": {
+        "Label": "Special movement",
+        "Tip": "Free text on the sheet. Start with a semicolon to keep other entries."
+      },
+      "alignment": {
+        "Label": "Alignment"
+      },
+      "language": {
+        "Label": "Language",
+        "Tip": "Use ALL for every language."
+      },
+      "languageSpecial": {
+        "Label": "Special languages",
+        "Tip": "Free text on the sheet. Start with a semicolon to keep other entries."
+      },
+      "telepathy": {
+        "Label": "Telepathy range",
+        "Tip": "Upgrade sets the range, or raises it if the creature already has telepathy."
+      },
+      "spellSlots": {
+        "Label": "Additional spell slots"
+      },
+      "lightAngle": {
+        "Label": "Light angle",
+        "Tip": "360 lights all around, less makes a cone like a bullseye lantern."
+      },
+      "lightSpeed": {
+        "Label": "Light animation speed"
+      },
+      "lightIntensity": {
+        "Label": "Light animation intensity"
+      },
+      "tokenImage": {
+        "Label": "Token image",
+        "Tip": "Path of an image or video file."
+      },
+      "tokenWidth": {
+        "Label": "Token width",
+        "Tip": "In grid spaces. D&D 5e already sets it from the creature's size, so change the size instead where you can."
+      },
+      "tokenHeight": {
+        "Label": "Token height",
+        "Tip": "In grid spaces. D&D 5e already sets it from the creature's size, so change the size instead where you can."
+      },
+      "itemName": {
+        "Label": "Item name",
+        "Tip": "{} stands for the current name."
+      },
+      "itemImg": {
+        "Label": "Item image"
+      },
+      "itemDescription": {
+        "Label": "Description",
+        "Tip": "{} stands for the current description. HTML works."
+      },
+      "itemProperties": {
+        "Label": "Properties",
+        "Tip": "Weapon, armor and spell properties. mgc makes the item magical, -somatic removes the somatic component of a spell."
+      },
+      "itemRarity": {
+        "Label": "Rarity"
+      },
+      "itemAttunement": {
+        "Label": "Attunement"
+      },
+      "itemPrice": {
+        "Label": "Price",
+        "Tip": "Counts in the item's own currency."
+      },
+      "magicalBonus": {
+        "Label": "Magical bonus",
+        "Tip": "Added to attack and damage rolls. Only works if the item has the Magical property (mgc)."
+      },
+      "itemProficient": {
+        "Label": "Proficient with the item",
+        "Tip": "1 makes the owner proficient with this item."
+      },
+      "itemMastery": {
+        "Label": "Mastery property"
+      },
+      "weaponType": {
+        "Label": "Weapon type"
+      },
+      "weaponBase": {
+        "Label": "Base weapon"
+      },
+      "weaponRange": {
+        "Label": "Normal range"
+      },
+      "weaponLongRange": {
+        "Label": "Long range"
+      },
+      "weaponReach": {
+        "Label": "Reach"
+      },
+      "itemDamageBonus": {
+        "Label": "Damage bonus",
+        "Tip": "Added to the first damage part of the item's activities."
+      },
+      "extraDamage": {
+        "Label": "Additional damage",
+        "Tip": "Adds a damage part to the item's attack, damage and save activities, e.g. [[\"1d6\", \"fire\"]]."
+      },
+      "allDamageTypes": {
+        "Label": "Damage type of all damage",
+        "Tip": "Changes every damage part of the item. Override replaces the type, Add lets the player choose."
+      },
+      "baseDamageTypes": {
+        "Label": "Damage type of the base damage",
+        "Tip": "Add lets the player choose between the types when rolling."
+      },
+      "baseDamageNumber": {
+        "Label": "Base damage: number of dice"
+      },
+      "baseDamageDie": {
+        "Label": "Base damage: die size",
+        "Tip": "Only the number, e.g. 8 for a d8."
+      },
+      "baseDamageBonus": {
+        "Label": "Base damage: bonus",
+        "Tip": "Added to the base damage and deals the same damage type."
+      },
+      "baseDamageCustom": {
+        "Label": "Base damage: use a custom formula",
+        "Tip": "Needed for the custom formula to count."
+      },
+      "baseDamageFormula": {
+        "Label": "Base damage: custom formula",
+        "Tip": "Only counts if the item uses a custom formula. Add a second change for that."
+      },
+      "versatileDamageNumber": {
+        "Label": "Versatile damage: number of dice"
+      },
+      "versatileDamageDie": {
+        "Label": "Versatile damage: die size",
+        "Tip": "Only the number, e.g. 10 for a d10."
+      },
+      "armorMagicalBonus": {
+        "Label": "Magical bonus to AC",
+        "Tip": "Only works if the armor has the Magical property (mgc)."
+      },
+      "armorValue": {
+        "Label": "Armor class of the armor"
+      },
+      "armorDex": {
+        "Label": "Maximum Dexterity bonus",
+        "Tip": "The highest Dexterity modifier the armor lets count."
+      },
+      "armorStrength": {
+        "Label": "Required Strength"
+      },
+      "spellMethod": {
+        "Label": "Spellcasting method"
+      },
+      "spellPrepared": {
+        "Label": "Preparation"
+      },
+      "spellActivation": {
+        "Label": "Casting time",
+        "Tip": "Replaces the whole casting time with a JSON object."
+      },
+      "spellRange": {
+        "Label": "Spell range",
+        "Tip": "Replaces the whole range with a JSON object."
+      },
+      "spellDuration": {
+        "Label": "Spell duration",
+        "Tip": "Replaces the whole duration with a JSON object."
+      },
+      "attackAbility": {
+        "Label": "Attack ability",
+        "Tip": "Applies to every attack activity of the item."
+      },
+      "activityAttackBonus": {
+        "Label": "Attack bonus",
+        "Tip": "Applies to every attack activity of the item."
+      },
+      "activityAttackFlat": {
+        "Label": "Attack bonus only",
+        "Tip": "The attack uses only its own bonus, without ability modifier and proficiency."
+      },
+      "criticalThreshold": {
+        "Label": "Critical hit from",
+        "Tip": "19 means the attack is a critical hit on a 19 or 20."
+      },
+      "criticalDamage": {
+        "Label": "Additional damage on a critical hit",
+        "Tip": "Added once when the attack is a critical hit."
+      },
+      "saveDCBonus": {
+        "Label": "Save DC bonus"
+      },
+      "saveDCFormula": {
+        "Label": "Save DC",
+        "Tip": "Only counts if the DC calculation is empty. If it isn't, add a second change that overrides it with an empty value."
+      },
+      "saveDCCalculation": {
+        "Label": "Save DC calculation",
+        "Tip": "spellcasting, or an ability such as str. Leave it empty to use the Save DC."
+      },
+      "activityName": {
+        "Label": "Activity name",
+        "Tip": "Renames every activity of this type. {} stands for the current name."
       }
     },
     "References": {
@@ -520,6 +777,31 @@
       "Loading": "Loading scale values…",
       "None": "No scale values.",
       "TypeMismatch": "This is a {type} scale value, which this attribute doesn't fit. Pick the matching Scale value entry."
+    },
+    "Problem": {
+      "noChoice": "Pick an entry.",
+      "noPath": "Enter a data path.",
+      "noValue": "Enter a value.",
+      "emptyList": "Add at least one value.",
+      "notList": "This comparison needs a list.",
+      "notYesNo": "Choose yes or no."
+    },
+    "Unavailable": {
+      "Generic": "This value doesn't exist where these conditions are checked, so this condition can't work here.",
+      "HpPct": "The percentage is only calculated after effects are applied, so this can't work here. The Bloodied condition does.",
+      "DamageType": "D&D 5e checks this change before it knows the damage type. The change's value already sets the damage type."
+    },
+    "Language": {
+      "All": "All languages"
+    },
+    "Prepared": {
+      "0": "Not prepared",
+      "1": "Prepared",
+      "2": "Always prepared"
+    },
+    "AttackAbility": {
+      "spellcasting": "Spellcasting ability",
+      "none": "No ability"
     }
   }
 }

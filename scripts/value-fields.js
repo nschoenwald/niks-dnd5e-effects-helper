@@ -3,10 +3,12 @@
  * values in the effect sheet's change list (ActiveEffectSheet5e).
  *
  * dnd5e stores the value as a plain string. The value codes are the ones read by RulesIterator#toAdvantageCounts and
- * RulesIterator#toDamageApplicationOptions in dnd5e 6.1.0.
+ * RulesIterator#toDamageApplicationOptions in dnd5e 6.1.2.
  */
 
-import { t } from "./constants.js";
+import { choices, keepValue } from "./choices.js";
+import { t, tf } from "./constants.js";
+import { changeFields } from "./windows.js";
 
 /** Advantage mode codes, in menu order. Aliases are the other spellings dnd5e accepts. */
 const ADVANTAGE_MODES = [
@@ -45,12 +47,7 @@ function valueOptions(type) {
   if ( type === "dnd5e.advantage" ) return ADVANTAGE_MODES.map(m => ({
     value: m.value, label: t(`Advantage.${m.key}.Label`), hint: t(`Advantage.${m.key}.Hint`)
   }));
-  if ( DAMAGE_OPTION_TYPES.has(type) ) return [
-    { value: "ALL", label: t("Damage.All") },
-    ...Object.entries(CONFIG.DND5E.damageTypes)
-      .map(([value, c]) => ({ value, label: game.i18n.localize(c.label) }))
-      .sort((a, b) => a.label.localeCompare(b.label, game.i18n.lang))
-  ];
+  if ( DAMAGE_OPTION_TYPES.has(type) ) return choices("damageTypeOrAll");
   return null;
 }
 
@@ -78,20 +75,22 @@ function valueLabel(type, value) {
  * @param {HTMLElement} element
  */
 export function onRenderEffectChangeConfig(app, element) {
-  const type = element.querySelector('select[name$="type"]')?.value;
-  const input = element.querySelector('input[name$="value"]');
-  if ( !type || !input ) return;
+  const { type: typeSelect, value: input } = changeFields(element);
+  const type = typeSelect?.value;
+  if ( !type || (input?.tagName !== "INPUT") ) return;
   const options = valueOptions(type);
   if ( !options ) return;
 
   const current = type === "dnd5e.advantage" ? normalizeAdvantage(input.value) : input.value;
   // Keep a value the menu doesn't know about, so opening the window never changes the effect.
-  if ( current && !options.some(o => o.value === current) ) options.push({ value: current, label: current });
+  keepValue(options, current, tf("Value.Unknown", { value: current }));
 
   const select = foundry.applications.fields.createSelectInput({
     name: input.name, options, value: current || options[0].value
   });
   select.id = input.id;
+  // Foundry disables the fields of a sheet that can't be edited before this hook runs.
+  select.disabled = input.disabled;
   select.classList.add("nrb-value-select");
   input.replaceWith(select);
 

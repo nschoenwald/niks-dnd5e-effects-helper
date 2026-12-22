@@ -5,16 +5,18 @@
  * - value suggestions (a datalist) where the attribute takes one of a known set of values,
  * - a button next to formula values that inserts roll data references (see reference-picker.js).
  *
- * The key field is only a text input for change types without `keyOptions` (dnd5e's rule types use a select), so the
- * rule types are left alone. Enchantments target items, not actors, and are skipped as well.
+ * The key field is only a text input for change types without `keyOptions` (dnd5e's rule types use a select), so rule
+ * types only get the reference button. Enchantments change items instead of actors and have their own attributes.
  */
 
-import { t } from "./constants.js";
 import {
-  ATTRIBUTE_GROUPS, attributeChoices, attributeLabel, attributeTip, buildKey, getAttributes, matchAttribute
+  ATTRIBUTE_GROUPS, attributeLabel, attributeTip, buildKey, getAttributes, matchAttribute, movedKey
 } from "./attributes.js";
-import { ReferencePicker, insertReference } from "./reference-picker.js";
+import { choices, keepValue } from "./choices.js";
+import { t, tf } from "./constants.js";
+import { ReferencePicker, insertReference, trackCursor } from "./reference-picker.js";
 import { allScaleSources, loadScales, scaleTypeLabel } from "./scale-values.js";
+import { changeFields, openChild, warnTargetGone } from "./windows.js";
 
 const { ApplicationV2 } = foundry.applications.api;
 const { createSelectInput } = foundry.applications.fields;
@@ -31,11 +33,12 @@ function typeLabel(type) {
 /**
  * dnd5e's own label for a key, if it has one that differs from the key.
  * @param {string} key
+ * @param {AttributeTarget} target
  * @returns {string}
  */
-function systemLabel(key) {
+function systemLabel(key, target) {
   try {
-    const label = dnd5e.utils.getHumanReadableAttributeLabel(key);
+    const label = dnd5e.utils.getHumanReadableAttributeLabel(key, target === "Item" ? { item: true } : {});
     return label && (label !== key) ? game.i18n.localize(label) : "";
   } catch {
     return "";
@@ -46,24 +49,32 @@ function systemLabel(key) {
 /*  Change configuration                        */
 /* -------------------------------------------- */
 
+/** Rule types whose value is a formula (D20RollModificationField.combineFields, Activity#getDamageConfig). */
+const FORMULA_RULES = new Set(["dnd5e.bonus", "dnd5e.minimum", "dnd5e.maximum"]);
+
 /**
- * Add the picker button, info box and value suggestions to the change configuration.
+ * Add the picker button, info box, value suggestions and reference button to the change configuration.
+ * Everything is added inside dnd5e's form part, which is replaced when the change type changes.
  * @param {ApplicationV2} app
  * @param {HTMLElement} element
  */
 export function onRenderChangeConfigKey(app, element) {
-  if ( app.effect?.type === "enchantment" ) return;
-  const keyInput = element.querySelector('input[name$="key"]');
-  const typeSelect = element.querySelector('select[name$="type"]');
+  if ( !app.isEditable ) return;
+  const { key: keyInput, type: typeSelect, value: valueInput } = changeFields(element);
   if ( !keyInput || !typeSelect ) return;
+  const refButton = valueInput?.tagName === "INPUT" ? addReferenceButton(app, valueInput) : null;
+  if ( keyInput.tagName !== "INPUT" ) {
+    if ( refButton ) refButton.hidden = !FORMULA_RULES.has(typeSelect.value);
+    return;
+  }
+  const target = app.effect?.type === "enchantment" ? "Item" : "Actor";
 
   // Picker button
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "icon fa-solid fa-list-ul nrb-key-pick";
-  button.dataset.tooltip = "";
-  button.ariaLabel = t("Attributes.Pick");
+  const button = iconButton("fa-list-ul nrb-key-pick", t("Attributes.Pick"));
   keyInput.after(button);
+  button.addEventListener("click", () => {
+    AttributePicker.openFor(app, { currentKey: keyInput.value.trim(), actor: effectActor(app.effect), target });
+  });
 
   // Info box
   const info = document.createElement("div");
@@ -71,42 +82,72 @@ export function onRenderChangeConfigKey(app, element) {
   keyInput.closest(".form-group")?.after(info);
 
   // Value suggestions
-  const valueInput = element.querySelector('input[name$="value"]');
   const datalist = document.createElement("datalist");
   datalist.id = `${app.id}-nrb-values`;
-  element.append(datalist);
+  info.after(datalist);
   valueInput?.setAttribute("list", datalist.id);
 
-  // Roll data references for formula values
-  const actor = effectActor(app.effect);
-  let refButton;
-  if ( valueInput ) {
-    refButton = document.createElement("button");
-    refButton.type = "button";
-    refButton.className = "icon fa-solid fa-at nrb-ref-pick";
-    refButton.dataset.tooltip = "";
-    refButton.ariaLabel = t("References.Pick");
-    valueInput.after(refButton);
-    refButton.addEventListener("click", () => {
-      ReferencePicker.openFor(actor, ref => insertReference(valueInput, ref));
-    });
-  }
-
   const refresh = () => refreshInfo({
-    key: keyInput.value.trim(), type: typeSelect.value, info, datalist, valueInput, refButton
+    app, target, key: keyInput.value.trim(), type: typeSelect.value, info, datalist, valueInput, refButton
   });
   refresh();
   keyInput.addEventListener("input", refresh);
+}
 
+/**
+ * Create a small icon button.
+ * @param {string} classes
+ * @param {string} label
+ * @returns {HTMLButtonElement}
+ */
+function iconButton(classes, label) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `icon fa-solid ${classes}`;
+  button.dataset.tooltip = "";
+  button.ariaLabel = label;
+  return button;
+}
+
+/**
+ * Add the button that inserts roll data references into the value.
+ * @param {ApplicationV2} app
+ * @param {HTMLInputElement} valueInput
+ * @returns {HTMLButtonElement}
+ */
+function addReferenceButton(app, valueInput) {
+  trackCursor(valueInput);
+  const button = iconButton("fa-at nrb-ref-pick", t("References.Pick"));
+  valueInput.after(button);
   button.addEventListener("click", () => {
-    AttributePicker.openFor(keyInput.value.trim(), actor, (key, entry) => {
-      keyInput.value = key;
-      if ( entry.types.includes(typeSelect.value) ) return refresh();
-      // dnd5e re-renders the form on a type change and keeps the other form values, so the new key survives.
-      typeSelect.value = entry.types[0];
-      typeSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    ReferencePicker.openFor(app, effectActor(app.effect), reference => {
+      const { value } = changeFields(app.element);
+      if ( value?.isConnected && (value.tagName === "INPUT") ) insertReference(value, reference);
+      else warnTargetGone();
     });
   });
+  return button;
+}
+
+/**
+ * Write a key into the change configuration, and switch the change type if the current one doesn't fit.
+ * @param {ApplicationV2} app
+ * @param {object} change
+ * @param {string} change.key
+ * @param {string[]} [change.types]  Change types that fit, the first is recommended. Kept as it is without them.
+ * @param {any} [change.value]       New value, if it has to change too.
+ */
+function writeChange(app, { key, types, value }) {
+  const fields = changeFields(app.element);
+  if ( !fields.key?.isConnected || (fields.key.tagName !== "INPUT") ) return warnTargetGone();
+  fields.key.value = key;
+  if ( (value !== undefined) && fields.value ) fields.value.value = value;
+  if ( types && !types.includes(fields.type.value) ) {
+    // dnd5e re-renders the form on a type change and keeps the other form values, so the new key survives.
+    fields.type.value = types[0];
+    fields.type.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  else fields.key.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 /**
@@ -126,6 +167,8 @@ const FORMULA_VALUES = new Set(["formula", "acFormula"]);
 /**
  * Fill the info box and value suggestions for the current key.
  * @param {object} config
+ * @param {ApplicationV2} config.app
+ * @param {AttributeTarget} config.target
  * @param {string} config.key
  * @param {string} config.type
  * @param {HTMLElement} config.info
@@ -133,14 +176,16 @@ const FORMULA_VALUES = new Set(["formula", "acFormula"]);
  * @param {HTMLInputElement} [config.valueInput]
  * @param {HTMLButtonElement} [config.refButton]
  */
-function refreshInfo({ key, type, info, datalist, valueInput, refButton }) {
-  const match = matchAttribute(key);
+function refreshInfo({ app, target, key, type, info, datalist, valueInput, refButton }) {
+  const moved = movedKey(key);
+  const match = matchAttribute(moved?.key ?? key, target);
   // Unknown keys keep the button: they may well take a formula.
   if ( refButton ) refButton.hidden = !!match && !FORMULA_VALUES.has(match.entry.value);
   info.replaceChildren();
   datalist.replaceChildren();
   if ( valueInput ) valueInput.placeholder = "";
-  info.hidden = !match;
+  info.hidden = !match && !moved;
+  if ( moved ) info.append(movedNote(app, moved));
   if ( !match ) return;
   const { entry } = match;
 
@@ -149,15 +194,16 @@ function refreshInfo({ key, type, info, datalist, valueInput, refButton }) {
   info.append(title);
 
   const types = document.createElement("p");
-  types.textContent = game.i18n.format("NRB.Attributes.Types", {
+  types.textContent = tf("Attributes.Types", {
     types: entry.types.map(typeLabel).join(", ")
   });
   info.append(types);
 
-  if ( !entry.types.includes(type) ) {
+  // A moved key can bring its own change type.
+  if ( !entry.types.includes(moved?.type ?? type) ) {
     const warn = document.createElement("p");
     warn.className = "nrb-key-warning";
-    warn.textContent = game.i18n.format("NRB.Attributes.TypeWarning", {
+    warn.textContent = tf("Attributes.TypeWarning", {
       type: typeLabel(type), recommended: typeLabel(entry.types[0])
     });
     info.append(warn);
@@ -182,13 +228,34 @@ function refreshInfo({ key, type, info, datalist, valueInput, refButton }) {
 
   if ( valueInput && entry.example ) valueInput.placeholder = entry.example;
   if ( entry.choices ) {
-    for ( const { value: v, label } of attributeChoices(entry.choices) ) {
+    for ( const { value: v, label } of choices(entry.choices) ) {
       const option = document.createElement("option");
       option.value = v;
       option.label = label;
       datalist.append(option);
     }
   }
+}
+
+/**
+ * The note for a key dnd5e has moved, with a button that switches to the current one.
+ * @param {ApplicationV2} app
+ * @param {{key: string, type?: string, value?: any}} moved
+ * @returns {HTMLElement}
+ */
+function movedNote(app, moved) {
+  const note = document.createElement("p");
+  note.className = "nrb-key-moved";
+  const code = document.createElement("code");
+  code.textContent = moved.key;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = t("Attributes.UseCurrent");
+  button.addEventListener("click", () => writeChange(app, {
+    key: moved.key, types: moved.type ? [moved.type] : undefined, value: moved.value
+  }));
+  note.append(t("Attributes.Moved"), " ", code, " ", button);
+  return note;
 }
 
 /* -------------------------------------------- */
@@ -198,15 +265,17 @@ function refreshInfo({ key, type, info, datalist, valueInput, refButton }) {
 export class AttributePicker extends ApplicationV2 {
   /**
    * @param {object} options
-   * @param {string} [options.currentKey]                       Key in the change, preselected if known.
-   * @param {Actor5e} [options.actor]                           Actor of the effect, for its scale values.
-   * @param {function(string, object): void} options.onSelect   Called with the chosen key and its entry.
+   * @param {ApplicationV2} options.source        Change configuration the key is for.
+   * @param {string} [options.currentKey]         Key in the change, preselected if known.
+   * @param {Actor5e} [options.actor]             Actor of the effect, for its scale values.
+   * @param {AttributeTarget} [options.target]    What the effect changes.
    */
-  constructor({ currentKey, actor, onSelect, ...options }) {
+  constructor({ source, currentKey, actor, target="Actor", ...options }) {
     super(options);
-    this.onSelect = onSelect;
-    this.scaleSources = allScaleSources(actor);
-    const match = matchAttribute(currentKey);
+    this.source = source;
+    this.actor = actor;
+    this.target = target;
+    const match = matchAttribute(movedKey(currentKey)?.key ?? currentKey, target);
     this.selected = match?.entry ?? null;
     this.params = match?.params ?? {};
   }
@@ -235,15 +304,24 @@ export class AttributePicker extends ApplicationV2 {
   #scaleWrapper = null;
 
   /**
-   * Open the picker.
-   * @param {string} currentKey
-   * @param {Actor5e|null} actor
-   * @param {function(string, object): void} onSelect
+   * Items with scale values, loaded when a scale value entry is shown first.
+   * @type {object[]}
    */
-  static openFor(currentKey, actor, onSelect) {
+  get scaleSources() {
+    return this.#scaleSources ??= allScaleSources(this.actor);
+  }
+
+  #scaleSources;
+
+  /**
+   * Open the picker.
+   * @param {ApplicationV2} source
+   * @param {object} options  Constructor options.
+   */
+  static openFor(source, options) {
     this.#open?.close();
-    this.#open = new this({ currentKey, actor, onSelect });
-    this.#open.render({ force: true });
+    this.#open = new this({ source, ...options });
+    openChild(source, this.#open);
   }
 
   /* -------------------------------------------- */
@@ -293,8 +371,8 @@ export class AttributePicker extends ApplicationV2 {
   #renderList() {
     const list = document.createElement("div");
     list.className = "nrb-picker-list";
-    const entries = getAttributes();
-    for ( const group of ATTRIBUTE_GROUPS ) {
+    const entries = getAttributes(this.target);
+    for ( const group of ATTRIBUTE_GROUPS[this.target] ) {
       const items = entries.filter(e => e.group === group);
       if ( !items.length ) continue;
       const section = document.createElement("section");
@@ -390,10 +468,10 @@ export class AttributePicker extends ApplicationV2 {
       keyCode.textContent = key;
       const complete = !/\{\w+\}/.test(key);
       useButton.disabled = !complete;
-      systemName.textContent = complete ? systemLabel(key) : "";
+      systemName.textContent = complete ? systemLabel(key, this.target) : "";
       const type = this.scaleType;
       scaleWarning.hidden = !type || !entry.scaleTypes || entry.scaleTypes.includes(type);
-      scaleWarning.textContent = scaleWarning.hidden ? "" : game.i18n.format("NRB.Scale.TypeMismatch", {
+      scaleWarning.textContent = scaleWarning.hidden ? "" : tf("Scale.TypeMismatch", {
         type: scaleTypeLabel(type)
       });
     };
@@ -404,20 +482,12 @@ export class AttributePicker extends ApplicationV2 {
       let control;
       if ( kind === "scaleSource" ) control = this.#scaleSourceControl(name, entry, detail);
       else if ( kind === "scale" ) control = this.#scaleControl(name, entry, update);
-      else if ( kind && (kind !== "text") ) {
-        const options = attributeChoices(kind);
+      else {
+        const options = choices(kind);
         this.params[name] ||= options[0]?.value ?? "";
-        if ( this.params[name] && !options.some(o => o.value === this.params[name]) ) {
-          options.push({ value: this.params[name], label: this.params[name] });
-        }
-        control = createSelectInput({ options, value: this.params[name] });
-      } else {
-        control = document.createElement("input");
-        Object.assign(control, { type: "text", value: this.params[name] ?? "", placeholder: t(`Param.${name}Hint`) });
-      }
-      if ( !["scaleSource", "scale"].includes(kind) ) {
-        control.addEventListener(control.tagName === "INPUT" ? "input" : "change", () => {
-          this.params[name] = control.value.trim();
+        control = createSelectInput({ options: keepValue(options, this.params[name]), value: this.params[name] });
+        control.addEventListener("change", () => {
+          this.params[name] = control.value;
           update();
         });
       }
@@ -432,7 +502,7 @@ export class AttributePicker extends ApplicationV2 {
 
     const types = document.createElement("span");
     types.textContent = entry.types.map((type, i) => (i === 0
-      ? game.i18n.format("NRB.Attributes.Recommended", { type: typeLabel(type) }) : typeLabel(type))).join(", ");
+      ? tf("Attributes.Recommended", { type: typeLabel(type) }) : typeLabel(type))).join(", ");
     detail.append(this.#row(t("Attributes.Type"), types));
 
     const value = document.createElement("span");
@@ -445,17 +515,20 @@ export class AttributePicker extends ApplicationV2 {
     detail.append(this.#row(t("Attributes.Value"), value));
 
     if ( entry.choices ) {
-      const choices = document.createElement("span");
-      choices.className = "nrb-picker-choices";
-      choices.textContent = attributeChoices(entry.choices).map(o => `${o.label} (${o.value})`).join(", ");
-      detail.append(this.#row(t("Attributes.Choices"), choices));
+      const list = document.createElement("span");
+      list.className = "nrb-picker-choices";
+      list.textContent = choices(entry.choices).map(o => `${o.label} (${o.value})`).join(", ");
+      detail.append(this.#row(t("Attributes.Choices"), list));
     }
 
     useButton.type = "button";
     useButton.className = "nrb-picker-use";
-    useButton.innerHTML = `<i class="fa-solid fa-check"></i>${t("Attributes.Use")}`;
+    const icon = document.createElement("i");
+    icon.className = "fa-solid fa-check";
+    icon.inert = true;
+    useButton.append(icon, t("Attributes.Use"));
     useButton.addEventListener("click", () => {
-      this.onSelect?.(buildKey(entry, this.params), entry);
+      writeChange(this.source, { key: buildKey(entry, this.params), types: entry.types });
       this.close();
     });
     detail.append(useButton);

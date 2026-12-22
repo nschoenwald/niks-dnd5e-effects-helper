@@ -6,7 +6,7 @@ export const MODULE_ID = "niks-dnd5e-effects-helper";
 
 /** Setting keys. */
 export const SETTINGS = {
-  /** Client: open the visual builder instead of dnd5e's JSON editor for conditions. */
+  /** Per user: open the visual builder instead of dnd5e's JSON editor for conditions. */
   conditionBuilder: "conditionBuilder"
 };
 

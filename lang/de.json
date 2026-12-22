@@ -11,7 +11,7 @@
       "IntroRoll": "Diese Änderung gilt nur für {roll}, auf die diese Bedingungen zutreffen. Ohne Bedingungen gilt sie immer.",
       "IntroEffect": "Der ganze Effekt wird unterdrückt, solange diese Bedingungen nicht zutreffen. Sie werden am Akteur geprüft, nicht an einem Wurf.",
       "IntroGeneric": "Die Änderung gilt nur, wenn diese Bedingungen zutreffen. Ohne Bedingungen gilt sie immer.",
-      "ShowAll": "Felder für andere Würfe anzeigen",
+      "ShowUnavailable": "Felder anzeigen, die hier nicht funktionieren",
       "Preview": "JSON",
       "RawJson": "JSON bearbeiten",
       "AddRule": "Bedingung hinzufügen",
@@ -23,7 +23,12 @@
       "No": "Nein",
       "JsonPlaceholder": "Wert, z. B. str, 5 oder true",
       "JsonListPlaceholder": "Liste, z. B. [\"str\", \"dex\"]",
-      "Unreadable": "Diese Bedingungen sind kein gültiges JSON und werden deshalb im JSON-Editor geöffnet."
+      "Unreadable": "Diese Bedingungen sind kein gültiges JSON und werden deshalb im JSON-Editor geöffnet.",
+      "IntroStandard": "Die Änderung gilt nur, solange diese Bedingungen zutreffen. Sie werden am Akteur geprüft, nicht an einem Wurf.",
+      "Not": "nicht",
+      "Negate": "Bedingung umkehren",
+      "Incomplete": "Einige Bedingungen sind unvollständig. Fülle sie aus oder entferne sie.",
+      "TargetGone": "Das Feld, zu dem dieses Fenster gehört, wird nicht mehr angezeigt. Es wurde nichts geändert."
     },
     "GroupOp": {
       "AND": "Alle davon",
@@ -45,7 +50,16 @@
       "icontains": "enthält Text",
       "istartswith": "beginnt mit",
       "empty": "ist leer",
-      "statusLevel": "ist aktiv, mindestens Stufe"
+      "statusLevel": "ist aktiv, mindestens Stufe",
+      "subsetof": "enthält nur",
+      "contains": "enthält genau",
+      "startswith": "beginnt genau mit",
+      "endswith": "endet genau mit",
+      "iendswith": "endet mit",
+      "statusAtMost": "ist aktiv, höchstens Stufe",
+      "statusExact": "ist aktiv auf genau Stufe",
+      "statusMore": "ist aktiv, Stufe größer als",
+      "statusLess": "ist aktiv, Stufe kleiner als"
     },
     "Group": {
       "Roll": "Wurf",
@@ -75,7 +89,12 @@
       "level": "Charakterstufe",
       "cr": "Herausforderungsgrad",
       "hpPct": "Trefferpunkte (%)",
-      "custom": "Eigener Datenpfad"
+      "custom": "Eigener Datenpfad",
+      "spellLevel": "Zaubergrad (0 für Zaubertricks)",
+      "itemClass": "Klasse des Zaubers oder Merkmals",
+      "classLevel": "Klassenstufe",
+      "creatureType": "Kreaturentyp",
+      "hpTemp": "Temporäre Trefferpunkte"
     },
     "RollType": {
       "ability": "Attributs- oder Rettungswurf",
@@ -128,7 +147,9 @@
       "Example": "Beispiel:",
       "Types": "Änderungsart: {types}",
       "TypeWarning": "{type} passt meist nicht zu diesem Attribut. Verwende {recommended}.",
-      "Recommended": "{type} (empfohlen)"
+      "Recommended": "{type} (empfohlen)",
+      "Moved": "Das ist ein alter Schlüssel. D&D 5e verwendet jetzt",
+      "UseCurrent": "Aktuellen Schlüssel verwenden"
     },
     "Mode": {
       "Advantage": "Vorteil",
@@ -158,7 +179,10 @@
       "classId": "Klasse oder Merkmal",
       "classIdHint": "z. B. barbarian",
       "scaleId": "Skalenwert",
-      "scaleIdHint": "z. B. rages"
+      "scaleIdHint": "z. B. rages",
+      "communication": "Kommunikation",
+      "slotLevel": "Platzgrad",
+      "activityType": "Aktivitätsart"
     },
     "Value": {
       "number": "Eine Zahl.",
@@ -170,7 +194,9 @@
       "json": "JSON-Objekt.",
       "boolean": "true oder false.",
       "color": "Ein Farbcode wie #ff8800.",
-      "acFormula": "Eine Formel oder ein JSON-Objekt mit formula, label, armored und shielded."
+      "acFormula": "Eine Formel oder ein JSON-Objekt mit formula, label, armored und shielded.",
+      "damagePart": "JSON: eine Formel und ihre Schadensart in doppelten eckigen Klammern.",
+      "Unknown": "{value} (unbekannter Wert)"
     },
     "AttrGroup": {
       "Abilities": "Attribute & Rettungswürfe",
@@ -185,7 +211,14 @@
       "Flags": "Besondere Merkmale",
       "Scale": "Skalenwerte von Klassen",
       "Sheet": "Bogen & Gegenstände",
-      "Token": "Token-Licht"
+      "Token": "Token-Licht",
+      "TokenLook": "Token-Aussehen",
+      "Item": "Gegenstand",
+      "Weapon": "Waffe",
+      "ItemDamage": "Schaden",
+      "Armor": "Rüstung & Ausrüstung",
+      "Spell": "Zauber",
+      "Activity": "Aktivitäten"
     },
     "Attr": {
       "abilityScore": {
@@ -483,6 +516,230 @@
       "light": {
         "Label": "Gesamte Lichtkonfiguration",
         "Tip": "Setzt mehrere Lichtwerte auf einmal mit einem JSON-Objekt."
+      },
+      "acCalculation": {
+        "Label": "Berechnung der Rüstungsklasse",
+        "Tip": "Fügt eine Berechnungsart der RK hinzu, z. B. Magierrüstung oder Ungerüstete Verteidigung. Die höchste gültige zählt."
+      },
+      "acCalculationOld": {
+        "Label": "Berechnung der Rüstungsklasse (alter Schlüssel)",
+        "Tip": "Funktioniert weiterhin und ist in veröffentlichten Inhalten häufig. Nutze für neue Effekte „Berechnung der Rüstungsklasse“."
+      },
+      "acMinimum": {
+        "Label": "Mindest-Rüstungsklasse",
+        "Tip": "Die RK kann nicht niedriger sein, z. B. 17 bei Rindenhaut."
+      },
+      "acOverride": {
+        "Label": "Feste Rüstungsklasse",
+        "Tip": "Ersetzt jede Berechnung durch diese Zahl."
+      },
+      "senseSpecial": {
+        "Label": "Besondere Sinne",
+        "Tip": "Freier Text auf dem Bogen. Beginne mit einem Semikolon, damit andere Einträge erhalten bleiben."
+      },
+      "movementSpecial": {
+        "Label": "Besondere Bewegung",
+        "Tip": "Freier Text auf dem Bogen. Beginne mit einem Semikolon, damit andere Einträge erhalten bleiben."
+      },
+      "alignment": {
+        "Label": "Gesinnung"
+      },
+      "language": {
+        "Label": "Sprache",
+        "Tip": "ALL steht für alle Sprachen."
+      },
+      "languageSpecial": {
+        "Label": "Besondere Sprachen",
+        "Tip": "Freier Text auf dem Bogen. Beginne mit einem Semikolon, damit andere Einträge erhalten bleiben."
+      },
+      "telepathy": {
+        "Label": "Reichweite der Telepathie",
+        "Tip": "Erhöhen setzt die Reichweite oder vergrößert sie, wenn die Kreatur schon Telepathie hat."
+      },
+      "spellSlots": {
+        "Label": "Zusätzliche Zauberplätze"
+      },
+      "lightAngle": {
+        "Label": "Lichtwinkel",
+        "Tip": "360 leuchtet rundum, weniger ergibt einen Kegel wie bei einer Blendlaterne."
+      },
+      "lightSpeed": {
+        "Label": "Geschwindigkeit der Lichtanimation"
+      },
+      "lightIntensity": {
+        "Label": "Intensität der Lichtanimation"
+      },
+      "tokenImage": {
+        "Label": "Token-Bild",
+        "Tip": "Pfad einer Bild- oder Videodatei."
+      },
+      "tokenWidth": {
+        "Label": "Token-Breite",
+        "Tip": "In Rasterfeldern. D&D 5e richtet sie schon nach der Größe der Kreatur, ändere also lieber die Größe."
+      },
+      "tokenHeight": {
+        "Label": "Token-Höhe",
+        "Tip": "In Rasterfeldern. D&D 5e richtet sie schon nach der Größe der Kreatur, ändere also lieber die Größe."
+      },
+      "itemName": {
+        "Label": "Name des Gegenstands",
+        "Tip": "{} steht für den aktuellen Namen."
+      },
+      "itemImg": {
+        "Label": "Bild des Gegenstands"
+      },
+      "itemDescription": {
+        "Label": "Beschreibung",
+        "Tip": "{} steht für die aktuelle Beschreibung. HTML funktioniert."
+      },
+      "itemProperties": {
+        "Label": "Eigenschaften",
+        "Tip": "Eigenschaften von Waffen, Rüstungen und Zaubern. mgc macht den Gegenstand magisch, -somatic entfernt die Gestenkomponente eines Zaubers."
+      },
+      "itemRarity": {
+        "Label": "Seltenheit"
+      },
+      "itemAttunement": {
+        "Label": "Einstimmung"
+      },
+      "itemPrice": {
+        "Label": "Preis",
+        "Tip": "Zählt in der Währung des Gegenstands."
+      },
+      "magicalBonus": {
+        "Label": "Magischer Bonus",
+        "Tip": "Wird zu Angriffs- und Schadenswürfen addiert. Wirkt nur, wenn der Gegenstand die Eigenschaft Magisch (mgc) hat."
+      },
+      "itemProficient": {
+        "Label": "Geübt mit dem Gegenstand",
+        "Tip": "1 macht den Besitzer mit diesem Gegenstand geübt."
+      },
+      "itemMastery": {
+        "Label": "Beherrschungseigenschaft"
+      },
+      "weaponType": {
+        "Label": "Waffenart"
+      },
+      "weaponBase": {
+        "Label": "Basiswaffe"
+      },
+      "weaponRange": {
+        "Label": "Normale Reichweite"
+      },
+      "weaponLongRange": {
+        "Label": "Maximale Reichweite"
+      },
+      "weaponReach": {
+        "Label": "Nahkampfreichweite"
+      },
+      "itemDamageBonus": {
+        "Label": "Schadensbonus",
+        "Tip": "Wird zum ersten Schadensteil der Aktivitäten des Gegenstands addiert."
+      },
+      "extraDamage": {
+        "Label": "Zusätzlicher Schaden",
+        "Tip": "Fügt den Angriffs-, Schadens- und Rettungswurfaktivitäten einen Schadensteil hinzu, z. B. [[\"1d6\", \"fire\"]]."
+      },
+      "allDamageTypes": {
+        "Label": "Schadensart des gesamten Schadens",
+        "Tip": "Ändert jeden Schadensteil des Gegenstands. Überschreiben ersetzt die Art, Hinzufügen lässt den Spieler wählen."
+      },
+      "baseDamageTypes": {
+        "Label": "Schadensart des Grundschadens",
+        "Tip": "Hinzufügen lässt den Spieler beim Würfeln zwischen den Arten wählen."
+      },
+      "baseDamageNumber": {
+        "Label": "Grundschaden: Anzahl Würfel"
+      },
+      "baseDamageDie": {
+        "Label": "Grundschaden: Würfelgröße",
+        "Tip": "Nur die Zahl, z. B. 8 für einen W8."
+      },
+      "baseDamageBonus": {
+        "Label": "Grundschaden: Bonus",
+        "Tip": "Wird zum Grundschaden addiert und hat dieselbe Schadensart."
+      },
+      "baseDamageCustom": {
+        "Label": "Grundschaden: eigene Formel verwenden",
+        "Tip": "Nötig, damit die eigene Formel zählt."
+      },
+      "baseDamageFormula": {
+        "Label": "Grundschaden: eigene Formel",
+        "Tip": "Zählt nur, wenn der Gegenstand eine eigene Formel verwendet. Füge dafür eine zweite Änderung hinzu."
+      },
+      "versatileDamageNumber": {
+        "Label": "Vielseitig-Schaden: Anzahl Würfel"
+      },
+      "versatileDamageDie": {
+        "Label": "Vielseitig-Schaden: Würfelgröße",
+        "Tip": "Nur die Zahl, z. B. 10 für einen W10."
+      },
+      "armorMagicalBonus": {
+        "Label": "Magischer Bonus auf RK",
+        "Tip": "Wirkt nur, wenn die Rüstung die Eigenschaft Magisch (mgc) hat."
+      },
+      "armorValue": {
+        "Label": "Rüstungsklasse der Rüstung"
+      },
+      "armorDex": {
+        "Label": "Maximaler Geschicklichkeitsbonus",
+        "Tip": "Der höchste Geschicklichkeitsmodifikator, den die Rüstung zählen lässt."
+      },
+      "armorStrength": {
+        "Label": "Benötigte Stärke"
+      },
+      "spellMethod": {
+        "Label": "Zaubermethode"
+      },
+      "spellPrepared": {
+        "Label": "Vorbereitung"
+      },
+      "spellActivation": {
+        "Label": "Zeitaufwand",
+        "Tip": "Ersetzt den ganzen Zeitaufwand durch ein JSON-Objekt."
+      },
+      "spellRange": {
+        "Label": "Reichweite des Zaubers",
+        "Tip": "Ersetzt die ganze Reichweite durch ein JSON-Objekt."
+      },
+      "spellDuration": {
+        "Label": "Wirkungsdauer des Zaubers",
+        "Tip": "Ersetzt die ganze Wirkungsdauer durch ein JSON-Objekt."
+      },
+      "attackAbility": {
+        "Label": "Angriffsattribut",
+        "Tip": "Gilt für jede Angriffsaktivität des Gegenstands."
+      },
+      "activityAttackBonus": {
+        "Label": "Angriffsbonus",
+        "Tip": "Gilt für jede Angriffsaktivität des Gegenstands."
+      },
+      "activityAttackFlat": {
+        "Label": "Nur Angriffsbonus",
+        "Tip": "Der Angriff nutzt nur seinen eigenen Bonus, ohne Attributsmodifikator und Übung."
+      },
+      "criticalThreshold": {
+        "Label": "Kritischer Treffer ab",
+        "Tip": "19 heißt, der Angriff ist bei 19 oder 20 ein kritischer Treffer."
+      },
+      "criticalDamage": {
+        "Label": "Zusätzlicher Schaden bei kritischem Treffer",
+        "Tip": "Wird einmal addiert, wenn der Angriff ein kritischer Treffer ist."
+      },
+      "saveDCBonus": {
+        "Label": "Bonus auf den Rettungswurf-SG"
+      },
+      "saveDCFormula": {
+        "Label": "Rettungswurf-SG",
+        "Tip": "Zählt nur, wenn die SG-Berechnung leer ist. Falls nicht, überschreibe sie mit einer zweiten Änderung mit leerem Wert."
+      },
+      "saveDCCalculation": {
+        "Label": "Berechnung des Rettungswurf-SG",
+        "Tip": "spellcasting oder ein Attribut wie str. Leer lassen, um den Rettungswurf-SG zu verwenden."
+      },
+      "activityName": {
+        "Label": "Name der Aktivität",
+        "Tip": "Benennt jede Aktivität dieser Art um. {} steht für den aktuellen Namen."
       }
     },
     "References": {
@@ -520,6 +777,31 @@
       "Loading": "Skalenwerte werden geladen…",
       "None": "Keine Skalenwerte.",
       "TypeMismatch": "Das ist ein Skalenwert vom Typ {type}, der nicht zu diesem Attribut passt. Wähle den passenden Skalenwert-Eintrag."
+    },
+    "Problem": {
+      "noChoice": "Wähle einen Eintrag.",
+      "noPath": "Gib einen Datenpfad ein.",
+      "noValue": "Gib einen Wert ein.",
+      "emptyList": "Füge mindestens einen Wert hinzu.",
+      "notList": "Dieser Vergleich braucht eine Liste.",
+      "notYesNo": "Wähle Ja oder Nein."
+    },
+    "Unavailable": {
+      "Generic": "Diesen Wert gibt es dort nicht, wo diese Bedingungen geprüft werden. Die Bedingung kann hier also nicht funktionieren.",
+      "HpPct": "Der Prozentwert wird erst berechnet, nachdem Effekte angewendet wurden. Das kann hier also nicht funktionieren, der Zustand „Blutig“ schon.",
+      "DamageType": "D&D 5e prüft diese Änderung, bevor die Schadensart bekannt ist. Der Wert der Änderung legt die Schadensart bereits fest."
+    },
+    "Language": {
+      "All": "Alle Sprachen"
+    },
+    "Prepared": {
+      "0": "Nicht vorbereitet",
+      "1": "Vorbereitet",
+      "2": "Immer vorbereitet"
+    },
+    "AttackAbility": {
+      "spellcasting": "Zauberattribut",
+      "none": "Kein Attribut"
     }
   }
 }
