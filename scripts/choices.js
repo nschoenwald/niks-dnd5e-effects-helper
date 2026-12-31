@@ -138,11 +138,11 @@ const CHOICES = {
 
 /**
  * Options of a choice list. Always a new array, so callers can add to it.
- * @param {string} id  CHOICES key.
+ * @param {string|Choice[]} id  CHOICES key, or the options themselves.
  * @returns {Choice[]}
  */
 export function choices(id) {
-  return CHOICES[id]();
+  return Array.isArray(id) ? [...id] : CHOICES[id]();
 }
 
 /**

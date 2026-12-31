@@ -2,6 +2,10 @@
 
 All notable changes to Nik's DnD5e Effects Helper are documented in this file.
 
+## [14.6.0] - 2026-12-31
+### Added
+- **Nik's DnD5e Tweaks**: If you use Nik's DnD5e Tweaks (14.179.0 or newer), the attribute picker has a group with the traits it can give to any creature, such as Evasion, Magic Resistance or Pack Tactics. No more typing their keys by hand.
+
 ## [14.5.0] - 2026-12-22
 ### Added
 - **Enchantments**: The attribute picker now works for enchantments too, with about 45 item attributes: name, properties, rarity, attunement, magical bonus, mastery, weapon, armor and damage values, spell preparation, and attack and save settings.

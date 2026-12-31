@@ -12,7 +12,8 @@ test("every entry has its texts, group and choices", () => {
       ids.add(entry.id);
       assert.ok(A.ATTRIBUTE_GROUPS[target].includes(entry.group), entry.id);
       assert.ok(text(`NRB.AttrGroup.${entry.group}`), entry.group);
-      assert.ok(text(`NRB.Attr.${entry.id}.Label`), entry.id);
+      // Entries of another module bring their texts along
+      assert.ok(entry.label ?? text(`NRB.Attr.${entry.id}.Label`), entry.id);
       assert.equal(!!text(`NRB.Attr.${entry.id}.Tip`), !!entry.tip, `tip of ${entry.id}`);
       assert.ok(text(`NRB.Value.${entry.value}`), `${entry.id}: ${entry.value}`);
       if ( entry.choices ) assert.ok(Array.isArray(choices(entry.choices)), entry.choices);
@@ -35,6 +36,16 @@ test("built keys are recognized again", () => {
     }
   }
   assert.equal(A.matchAttribute("activities[attack].attack.bonus", "Actor"), null);
+});
+
+test("creature flags of Nik's DnD5e Tweaks", () => {
+  const { entry } = A.matchAttribute("flags.niks-dnd5e-tweaks.magicResistance");
+  assert.equal(entry.group, "Tweaks");
+  assert.deepEqual(entry.types, ["override"]);
+  assert.equal(A.attributeLabel(entry), "Magic Resistance");
+  assert.deepEqual(choices(entry.choices).map(c => c.value), ["magic", "spell"]);
+  assert.equal(A.matchAttribute("flags.niks-dnd5e-tweaks.evasion").entry.value, "on");
+  assert.equal(A.matchAttribute("flags.niks-dnd5e-tweaks.evasion", "Item"), null);
 });
 
 test("moved keys", () => {

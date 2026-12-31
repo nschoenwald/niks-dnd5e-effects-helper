@@ -24,7 +24,7 @@ import { t } from "./constants.js";
  * @property {string[]} [scaleTypes]  Scale value types the entry works with (ScaleValue advancement types).
  * @property {string[]} types       Change types that fit, the first is recommended.
  * @property {string} value         Value kind, localization id below `NRB.Value.`.
- * @property {string} [choices]     Choice list for value suggestions.
+ * @property {string|import("./choices.js").Choice[]} [choices]  Choice list for value suggestions, or the choices.
  * @property {string} [example]     Example value, shown as placeholder.
  * @property {boolean} [tip]        Has a tip (`NRB.Attr.<id>.Tip`).
  * @property {string} [label]       Ready label (character flags).
@@ -389,6 +389,20 @@ function flagEntries() {
   });
 }
 
+/**
+ * Entries for the creature flags of Nik's DnD5e Tweaks, which that module describes itself (from 14.179.0).
+ * @returns {AttributeEntry[]}
+ */
+function tweaksEntries() {
+  const flags = game.modules?.get("niks-dnd5e-tweaks")?.api?.getCreatureFlags?.() ?? [];
+  // Any text turns these flags on, even "false", so they aren't offered as true or false.
+  const kinds = { boolean: "on", choice: "choice", list: "list" };
+  return flags.map(({ key, label, hint, value, example, choices }) => ({
+    id: `tweaks-${key.split(".").pop()}`, group: "Tweaks", key, types: ["override"],
+    value: kinds[value] ?? "text", choices: choices?.length ? choices : undefined, example, label, hint
+  }));
+}
+
 /* -------------------------------------------- */
 /*  Access                                      */
 /* -------------------------------------------- */
@@ -404,7 +418,7 @@ function flagEntries() {
  */
 export const ATTRIBUTE_GROUPS = {
   Actor: ["Abilities", "Skills", "Tools", "Attacks", "Defenses", "HitPoints", "Movement", "Traits", "Attributes",
-    "Flags", "Scale", "Sheet", "Token", "TokenLook"],
+    "Flags", "Tweaks", "Scale", "Sheet", "Token", "TokenLook"],
   Item: ["Item", "Weapon", "ItemDamage", "Armor", "Spell", "Activity"]
 };
 
@@ -417,7 +431,7 @@ const CATALOGS = {};
  * @returns {(AttributeEntry & {regex: RegExp, paramNames: string[]})[]}
  */
 export function getAttributes(target="Actor") {
-  CATALOGS[target] ??= (target === "Item" ? ITEM_ENTRIES : [...ACTOR_ENTRIES, ...flagEntries()]).map(entry => {
+  CATALOGS[target] ??= (target === "Item" ? ITEM_ENTRIES : [...ACTOR_ENTRIES, ...flagEntries(), ...tweaksEntries()]).map(entry => {
     const paramNames = [...entry.key.matchAll(/\{(\w+)\}/g)].map(m => m[1]);
     const pattern = entry.key.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{(\w+)\}/g, "([^.\\]]+)");
     return { ...entry, paramNames, regex: new RegExp(`^${pattern}$`) };

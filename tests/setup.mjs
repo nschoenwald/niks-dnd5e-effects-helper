@@ -14,6 +14,14 @@ export function text(key, data = lang.en) {
 const config = given => new Proxy(given, { get: (t, k) => t[k] ?? {} });
 
 globalThis.game = {
+  // Nik's DnD5e Tweaks describes its creature flags itself
+  modules: new Map([["niks-dnd5e-tweaks", { api: { getCreatureFlags: () => [
+    { key: "flags.niks-dnd5e-tweaks.evasion", label: "Evasion", hint: "Hint", value: "boolean", example: "true", choices: [] },
+    { key: "flags.niks-dnd5e-tweaks.magicResistance", label: "Magic Resistance", hint: "Hint", value: "choice",
+      example: "magic", choices: [{ value: "magic", label: "Magic" }, { value: "spell", label: "Spells" }] },
+    { key: "flags.niks-dnd5e-tweaks.conditionSaveAdvantage", label: "Saves", hint: "Hint", value: "list",
+      example: "charmed, frightened", choices: [{ value: "charmed", label: "Charmed" }] }
+  ] } }]]),
   i18n: { lang: "en", localize: k => text(k) ?? k, format: (k, d) => (text(k) ?? k).replace(/{(\w+)}/g, (_, p) => d[p]) }
 };
 globalThis.CONFIG = {

@@ -45,6 +45,8 @@ For formula values, including the Bonus, Roll Minimum and Roll Maximum rules, an
 
 The Special Traits group lists D&D 5e's character flags (Jack of All Trades, Reliable Talent, Elven Accuracy and the rest) with D&D 5e's own descriptions.
 
+With [Nik's DnD5e Tweaks](https://github.com/nschoenwald/niks-dnd5e-tweaks) 14.179.0 or newer, the picker has a **Nik's DnD5e Tweaks** group with the traits that module can give to any creature: Evasion, Magic Resistance, Pack Tactics, Undead Fortitude, Advantage on saves against conditions and others.
+
 ## 🎲 What Rule Changes Are
 
 D&D 5e 6.1 adds change types to active effects that apply to rolls as they happen, instead of changing a number on the character sheet. In a change's configuration, pick the type from the **Rules** or **Damage Application Options** group:
